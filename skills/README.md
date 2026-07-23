@@ -1,0 +1,27 @@
+# PPT Skills
+
+This folder stores repository copies of the PPT workflow skills used by this project.
+
+## Included Skills
+
+| Folder | Purpose |
+| --- | --- |
+| `01-Codex导演-PPT大纲与视觉方案` | Plan a fresh PPT deck before generation: audience, narrative, slide-by-slide strategy, visual language, editable delivery rules, and QA criteria. |
+| `02-Image2渲染-整页PPT视觉图生成` | Generate Image2 or image-model visual references for PPT slides, hero pages, style boards, and visual mockups before editable reconstruction. |
+| `03-Image-to-可编辑PPT重构` | Rebuild uploaded images, screenshots, template pages, or Image2 full-slide references into editable PPTX elements. |
+
+## Recommended Usage
+
+- Use skill 01 before creating or rebuilding any PPT.
+- Use skill 02 only when generated visual references or Image2 assets are needed.
+- Use skill 03 when a raster image, screenshot, full-slide visual, or template page must be reconstructed as editable PowerPoint.
+
+## Syncing To Codex
+
+To make these skills available to Codex on this machine, copy each folder into:
+
+```text
+%USERPROFILE%\.codex\skills
+```
+
+The repository copies are intended to be the portable source of truth for this PPT workflow.

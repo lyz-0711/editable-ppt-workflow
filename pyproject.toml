@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "editable-ppt-workflow"
+version = "0.2.0"
+description = "Workflow scaffold for editable PPT generation with template style extension and asset sourcing."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.scripts]
+ppt-workflow = "ppt_workflow.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ppt_workflow = ["render_plan_deck.mjs"]

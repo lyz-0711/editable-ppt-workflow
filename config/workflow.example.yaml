@@ -1,0 +1,227 @@
+workflow:
+  name: editable_ppt_generation
+  language: zh-CN
+  default_deck_type: final_exam_defense
+  output:
+    pptx: true
+    slide_png_preview: true
+    layout_json: true
+    asset_manifest: true
+
+content_strategy:
+  no_raw_paragraphs: true
+  max_bullets_per_slide: 6
+  max_words_per_bullet: 14
+  each_slide_requires:
+    - visible_claim
+    - visual_object
+    - visual_brief
+    - editable_units
+  transform_rules:
+    - long_paragraph_to_short_bullets
+    - concept_to_diagram
+    - module_list_to_orbit_or_grid
+    - process_text_to_flowchart
+    - result_text_to_metric_wall
+    - issue_text_to_problem_solution_split
+
+style_profiles:
+  chinese_minimal:
+    purpose: 八字、传统文化、国风产品、文化类小程序答辩
+    colors:
+      paper: "#F7F0E3"
+      ink: "#191714"
+      cinnabar: "#B23A2F"
+      gold: "#C6A04A"
+      jade: "#1F6E60"
+      line: "#D7C39C"
+    motifs:
+      - 印章
+      - 山水轮廓
+      - 云纹细线
+      - 八卦线性标记
+      - 五行环
+      - 四柱卡片
+      - 干支符号
+      - 手机线框
+    typography:
+      title: Songti/SimSun
+      body: Microsoft YaHei
+      number: Arial
+  chinese_navy_gold:
+    purpose: 参考型深蓝鎏金国风答辩，适合传统文化、小程序、文化产品路演
+    colors:
+      navy: "#101530"
+      gold: "#FBCF6E"
+      panel: "#E8BF64"
+      panel_light: "#FFF3D5"
+      ink: "#2B1608"
+      seal: "#B92424"
+    typography:
+      title: 方正新楷体/SimSun
+      body: Microsoft YaHei
+      number: Arial
+    layout_rules:
+      - 深蓝背景统一母版
+      - 金色标题位于左上
+      - 信息页使用大面积金色/米金内容面板
+      - 封面和结尾允许大幅主题插画
+      - 功能页使用2x3或2x2网格
+      - 技术页使用规整信息块，不混入无关传统符号
+
+reference_learning:
+  enabled: true
+  output_files:
+    - reference_profile.json
+    - reference_text.txt
+    - extracted_assets
+    - slide_previews
+  learn:
+    - dominant_colors
+    - font_stack
+    - slide_count
+    - image_asset_inventory
+    - repeated_master_elements
+    - layout_families
+  do_not_copy:
+    - low_quality_crops
+    - overcrowded_text
+    - decorative_symbols_without_role
+
+layout_policy:
+  min_distinct_layouts_for_12_slides: 8
+  max_same_layout_ratio: 0.25
+  no_three_consecutive_same_layout: true
+  required_visual_pages:
+    - cover_hero
+    - roadmap_timeline
+    - module_orbit
+    - architecture_layers
+    - phone_flow
+    - ui_system
+    - issue_resolution
+    - metric_wall
+  banned_patterns:
+    - repeated_title_body
+    - pure_text_page
+    - word_document_dump
+    - decorative_only_image
+
+visual_brief_policy:
+  each_slide_must_define:
+    - required_visuals
+    - visual_density
+    - theme_motifs
+    - screenshot_slot
+    - editable_fallback
+  minimum_density_by_slide:
+    cover_hero: high
+    module_orbit: high
+    architecture_layers: high
+    phone_flow: high
+    metric_wall: high
+    default: medium
+  required_theme_motifs:
+    - 八卦
+    - 五行
+    - 四柱
+    - 祥云
+    - 印章
+  motif_discipline:
+    no_naked_text_stickers: true
+    max_core_theme_motif_occurrences: 2
+    allowed_theme_motif_layouts:
+      - cover_hero
+      - module_orbit
+      - ui_system
+      - phone_flow
+      - metric_wall
+      - closing_next
+    forbidden:
+      tech_stack_cards:
+        - bagua_mark
+        - five_element_marks
+        - four_pillars
+        - stamp
+    rule: 主题符号必须服务概念、结构或界面说明，不能作为散落贴纸填补空白。
+
+asset_strategy:
+  priority:
+    - real_screenshots
+    - user_provided_images
+    - official_or_licensed_web_images
+    - editable_wireframe_placeholder
+    - image2_visual_draft
+  screenshot_policy:
+    required_for:
+      - UI设计页
+      - 用户流程页
+      - 结果展示页
+    fallback: 使用可编辑手机线框占位，并标记可替换
+  web_search:
+    enabled: true
+    require_source_url: true
+    reject:
+      - low_resolution
+      - irrelevant_stock_feel
+      - unclear_license_for_commercial_use
+
+image2_strategy:
+  role:
+    - visual_direction
+    - layout_reference
+    - style_variation
+  final_usage:
+    allow_full_page_bitmap: false
+    convert_to_editable_ppt_elements: true
+  decomposition:
+    required: true
+    editable_units:
+      - background_band
+      - image_slot
+      - title_text
+      - body_text
+      - shape_panel
+      - connector_line
+      - icon_or_motif
+      - chart_or_table
+    rule: Image2 输出只能作为视觉参考或局部图像资源，最终 PPT 必须拆成可编辑文本、形状、线条、图表和图片位。
+
+template_library_learning:
+  command: learn-template-library
+  input: 模板目录路径
+  outputs:
+    - template_library_manifest.json
+    - per_template_reference_profile
+  skip:
+    - .baiduyun.p.downloading
+    - incomplete_pptx_package
+  learn:
+    - dominant_colors
+    - fonts
+    - layout_families
+    - master_chrome
+    - image_rhythm
+    - reusable_components
+
+qa:
+  fail_if:
+    pure_text_slide_count_gt: 0
+    three_consecutive_same_layout: true
+    distinct_layout_count_lt: 8
+    missing_required_visual_count_gt: 0
+    low_visual_density_count_gt: 0
+    decorative_only_slide_count_gt: 0
+    theme_motif_out_of_role_count_gt: 0
+    motif_overuse: true
+  check:
+    - text_overflow
+    - layout_repetition
+    - visual_object_presence
+    - visual_brief_presence
+    - required_visual_presence
+    - editable_ratio
+    - screenshot_or_wireframe_presence
+    - visual_discipline
+    - motif_role_fit
+    - structural_diagram_presence

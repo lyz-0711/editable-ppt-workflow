@@ -1,0 +1,15 @@
+{
+  "topic": "AI 实习岗位匹配系统",
+  "project_name": "AI Internship Matcher",
+  "audience": "课程评委与项目导师",
+  "deck_type": "product_demo",
+  "style_profile": "business_chinese",
+  "tone": "专业、简洁、以产品证据为主",
+  "slide_count": 10,
+  "sources": [],
+  "output_dir": "../outputs/ai-internship-matcher",
+  "web_image_search": false,
+  "visual_strictness": "strict",
+  "asset_search_policy": "user_assets_only",
+  "visual_audit_required": true
+}

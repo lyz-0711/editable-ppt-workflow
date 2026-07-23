@@ -1,0 +1,3 @@
+display_name: Auto PPT Workflow
+short_description: Disciplined editable PPT workflow.
+default_prompt: Create an editable PPT workflow output from my sources, with strict layout, asset, visual, and QA gates.

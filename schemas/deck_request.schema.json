@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EditablePptDeckRequest",
+  "type": "object",
+  "required": ["topic", "audience"],
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "PPT主题或项目名称"
+    },
+    "project_name": {
+      "type": "string",
+      "description": "展示在封面和页脚中的项目名称"
+    },
+    "audience": {
+      "type": "string",
+      "description": "目标观众，例如老师、评委、管理层"
+    },
+    "deck_type": {
+      "type": "string",
+      "default": "final_exam_defense",
+      "enum": [
+        "final_exam_defense",
+        "defense",
+        "general_report",
+        "report",
+        "business_review",
+        "product_demo",
+        "teaching",
+        "lesson",
+        "pitch",
+        "proposal",
+        "city_intro"
+      ]
+    },
+    "style_profile": {
+      "type": "string",
+      "default": "chinese_minimal",
+      "enum": [
+        "chinese_minimal",
+        "business_chinese",
+        "chinese_navy_gold",
+        "chinese_red_gold_template_db"
+      ]
+    },
+    "tone": {
+      "type": "string",
+      "default": "正式、清晰、有答辩表现力"
+    },
+    "slide_count": {
+      "type": "integer",
+      "minimum": 6,
+      "maximum": 24,
+      "default": 12
+    },
+    "template_path": {
+      "type": "string",
+      "description": "模板PPT路径"
+    },
+    "reference_deck": {
+      "type": "string",
+      "description": "用于学习风格、版式节奏或素材语言的参考 PPTX 路径"
+    },
+    "reference_profile": {
+      "type": "string",
+      "description": "learn-reference 生成的 reference_profile.json 路径"
+    },
+    "topic_reference_scan": {
+      "type": "string",
+      "description": "同主题参考调研 JSON 路径"
+    },
+    "template_library_summary": {
+      "type": "string",
+      "description": "模板库摘要 JSON 路径"
+    },
+    "template_representative_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "default": 4
+    },
+    "asset_library_manifest": {
+      "type": "string",
+      "description": "本地插图资产库 asset_manifest.json 路径"
+    },
+    "web_asset_policy": {
+      "type": "string",
+      "default": "local_first_web_when_needed",
+      "enum": ["local_first_web_when_needed", "local_only", "web_allowed"]
+    },
+    "design_direction": {
+      "type": "string",
+      "description": "用户明确指定的视觉设计方向"
+    },
+    "narrative_angle": {
+      "type": "string",
+      "description": "用户明确指定的叙事角度"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "当前版本支持读取 DOCX；其他格式需先转换或扩展 source_reader"
+    },
+    "screenshots_dir": {
+      "type": "string",
+      "description": "真实产品或小程序截图目录，优先用于UI与流程页"
+    },
+    "user_images_dir": {
+      "type": "string",
+      "description": "用户提供的插图目录"
+    },
+    "output_dir": {
+      "type": "string",
+      "default": "outputs"
+    },
+    "web_image_search": {
+      "type": "boolean",
+      "default": true
+    },
+    "image2_visual_draft": {
+      "type": "boolean",
+      "default": false
+    },
+    "visual_strictness": {
+      "type": "string",
+      "default": "strict",
+      "enum": ["basic", "strict", "editorial"],
+      "description": "视觉纪律强度：basic 只查纯文字和重复版式，strict 额外检查装饰滥用，editorial 还要求真实素材/截图优先。"
+    },
+    "asset_search_policy": {
+      "type": "string",
+      "default": "source_first",
+      "enum": ["source_first", "web_allowed", "user_assets_only"],
+      "description": "素材策略：优先用户资料，允许联网搜索，或只使用用户提供素材。"
+    },
+    "visual_audit_required": {
+      "type": "boolean",
+      "default": true,
+      "description": "生成 PPTX 前是否必须通过视觉纪律 QA。"
+    }
+  },
+  "additionalProperties": false
+}

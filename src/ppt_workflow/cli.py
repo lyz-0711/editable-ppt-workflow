@@ -1,0 +1,324 @@
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from .asset_library import build_asset_library, search_assets
+from .ooxml_repair import repair_pptx_content_types
+from .planner import build_deck_plan
+from .reference_analyzer import analyze_reference_pptx
+from .request_validation import RequestValidationError, resolve_request_paths, validate_request
+from .runtime import (
+    build_renderer_command,
+    find_artifact_tool_hint,
+    renderer_resource,
+    required_checks_pass,
+    resolve_node_executable,
+    run_runtime_checks,
+)
+from .template_library import learn_template_library
+from .visual_audit import audit_visual_discipline
+from .web_image_search import search_web_images
+
+
+def load_json(path: Path) -> dict:
+    with path.open("r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as file:
+        json.dump(payload, file, ensure_ascii=False, indent=2)
+        file.write("\n")
+
+
+def run_plan_renderer(plan_path: Path, output_dir: Path, skip_previews: bool = False) -> Path:
+    node = resolve_node_executable()
+    if not node:
+        raise RuntimeError(
+            "未找到 Node.js。请先运行 `ppt-workflow doctor`，"
+            "或通过 PPT_WORKFLOW_NODE 指定 Node 可执行文件。"
+        )
+
+    with renderer_resource() as renderer:
+        command = build_renderer_command(node, renderer, plan_path, output_dir)
+        if skip_previews:
+            command.append("--skip-previews")
+        env = os.environ.copy()
+        artifact_tool = find_artifact_tool_hint()
+        if artifact_tool:
+            env.setdefault("PPT_WORKFLOW_ARTIFACT_TOOL", str(artifact_tool))
+        completed = subprocess.run(
+            command,
+            check=False,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or completed.stdout.strip()
+        raise RuntimeError(f"PPT 渲染失败：\n{detail}")
+    print(completed.stdout.strip())
+    pptx_files = sorted((output_dir / "decks").glob("*.pptx"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not pptx_files:
+        raise RuntimeError(f"未找到生成的 PPTX: {output_dir / 'decks'}")
+    repair_pptx_content_types(pptx_files[0])
+    return pptx_files[0]
+
+
+def plan_command(args: argparse.Namespace) -> None:
+    request_path = Path(args.request).resolve()
+    request = resolve_request_paths(validate_request(load_json(request_path)), request_path.parent)
+    plan = build_deck_plan(request)
+    output_dir = Path(request.get("output_dir", "outputs")).resolve()
+    plan_path = output_dir / "plans" / args.output
+    write_json(plan_path, plan)
+    print(f"已生成页面计划: {plan_path}")
+    print(f"QA: {'通过' if plan['qa']['passes'] else '需要调整'}")
+
+
+def audit_command(args: argparse.Namespace) -> None:
+    plan = load_json(Path(args.plan).resolve())
+    qa = plan.get("qa", {})
+    print(json.dumps(qa, ensure_ascii=False, indent=2))
+    if not qa.get("passes", False):
+        sys.exit(1)
+
+
+def visual_audit_command(args: argparse.Namespace) -> None:
+    plan = load_json(Path(args.plan).resolve())
+    audit = audit_visual_discipline(plan)
+    print(json.dumps(audit, ensure_ascii=False, indent=2))
+    if not audit.get("passes", False):
+        sys.exit(1)
+
+
+def learn_reference_command(args: argparse.Namespace) -> None:
+    output_dir = Path(args.output_dir).resolve()
+    profile = analyze_reference_pptx(Path(args.reference).resolve(), output_dir, export_previews=not args.no_previews)
+    print(json.dumps(
+        {
+            "profile": str(output_dir / "reference_profile.json"),
+            "slide_count": profile["slide_count"],
+            "style_archetype": profile["visual_lessons"]["style_archetype"],
+            "media_count": profile["visual_lessons"]["media_count"],
+        },
+        ensure_ascii=False,
+        indent=2,
+    ))
+
+
+def learn_template_library_command(args: argparse.Namespace) -> None:
+    manifest = learn_template_library(Path(args.template_dir).resolve(), Path(args.output_dir).resolve(), max_templates=args.max_templates)
+    print(json.dumps(
+        {
+            "manifest": str(Path(args.output_dir).resolve() / "template_library_manifest.json"),
+            "candidate_count": manifest["candidate_count"],
+            "learned_count": manifest["learned_count"],
+            "skipped_count": manifest["skipped_count"],
+        },
+        ensure_ascii=False,
+        indent=2,
+    ))
+
+
+def build_asset_library_command(args: argparse.Namespace) -> None:
+    index = build_asset_library(
+        Path(args.template_manifest).resolve(),
+        Path(args.output_dir).resolve(),
+        min_size=args.min_size,
+        link=not args.copy,
+    )
+    print(json.dumps(
+        {
+            "manifest": str(Path(args.output_dir).resolve() / "asset_manifest.json"),
+            "source_media_count": index["source_media_count"],
+            "unique_asset_count": index["unique_asset_count"],
+            "skipped_count": index["skipped_count"],
+        },
+        ensure_ascii=False,
+        indent=2,
+    ))
+
+
+def search_assets_command(args: argparse.Namespace) -> None:
+    result = search_assets(Path(args.asset_manifest).resolve(), args.query, topn=args.topn)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+def web_image_search_command(args: argparse.Namespace) -> None:
+    result = search_web_images(args.query, Path(args.output_dir).resolve(), topn=args.topn, download=args.download)
+    print(json.dumps(
+        {
+            "query": result["query"],
+            "results": len(result["results"]),
+            "output_dir": str(Path(args.output_dir).resolve()),
+        },
+        ensure_ascii=False,
+        indent=2,
+    ))
+
+
+def generate_command(args: argparse.Namespace) -> None:
+    request_path = Path(args.request).resolve()
+    request = resolve_request_paths(validate_request(load_json(request_path)), request_path.parent)
+    plan = build_deck_plan(request)
+    output_dir = Path(request.get("output_dir", "outputs")).resolve()
+    plan_path = output_dir / "plans" / "deck_plan.json"
+    write_json(plan_path, plan)
+    visual_audit = audit_visual_discipline(plan)
+    visual_audit_path = output_dir / "plans" / "visual_audit.json"
+    write_json(visual_audit_path, visual_audit)
+    token_audit_path = output_dir / "plans" / "token_audit.json"
+    write_json(token_audit_path, plan.get("token_qa", {}))
+    if not plan.get("qa", {}).get("passes", False):
+        raise RuntimeError("页面计划 QA 未通过，已停止生成。")
+    if not visual_audit.get("passes", False):
+        raise RuntimeError(f"视觉纪律 QA 未通过，详见: {visual_audit_path}")
+    pptx_path = run_plan_renderer(plan_path, output_dir, skip_previews=args.skip_previews)
+    print(f"已生成可编辑 PPTX: {pptx_path}")
+    if not args.skip_previews:
+        print(f"预览图目录: {output_dir / 'previews'}")
+
+
+def export_command(args: argparse.Namespace) -> None:
+    plan_path = Path(args.plan).resolve()
+    output_dir = Path(args.output_dir).resolve()
+    pptx_path = run_plan_renderer(plan_path, output_dir, skip_previews=args.skip_previews)
+    print(f"已生成可编辑 PPTX: {pptx_path}")
+    if not args.skip_previews:
+        print(f"预览图目录: {output_dir / 'previews'}")
+
+
+def validate_request_command(args: argparse.Namespace) -> None:
+    request_path = Path(args.request).resolve()
+    request = validate_request(load_json(request_path))
+    print(json.dumps(
+        {
+            "valid": True,
+            "request": str(request_path),
+            "topic": request["topic"],
+            "audience": request["audience"],
+            "slide_count": request.get("slide_count", 12),
+        },
+        ensure_ascii=False,
+        indent=2,
+    ))
+
+
+def doctor_command(args: argparse.Namespace) -> None:
+    checks = run_runtime_checks(skip_artifact_tool=args.skip_artifact_tool)
+    payload = {
+        "passes": required_checks_pass(checks),
+        "checks": [check.to_dict() for check in checks],
+    }
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        for check in checks:
+            marker = "OK" if check.ok else "FAIL"
+            requirement = "必需" if check.required else "可选"
+            print(f"[{marker}] {check.name}（{requirement}）：{check.detail}")
+    if not payload["passes"]:
+        sys.exit(1)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="ppt-workflow",
+        description="生成可编辑 PPT 的工作流工具",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    plan_parser = subparsers.add_parser("plan", help="生成页面计划、版式策略和素材需求")
+    plan_parser.add_argument("request", help="deck request JSON 文件路径")
+    plan_parser.add_argument("--output", default="deck_plan.json", help="输出计划文件名")
+    plan_parser.set_defaults(func=plan_command)
+
+    audit_parser = subparsers.add_parser("audit", help="检查计划是否存在模板化风险")
+    audit_parser.add_argument("plan", help="页面计划 JSON 文件路径")
+    audit_parser.set_defaults(func=audit_command)
+
+    visual_audit_parser = subparsers.add_parser("visual-audit", help="检查视觉纪律：装饰滥用、主题符号越界、图文逻辑缺失")
+    visual_audit_parser.add_argument("plan", help="页面计划 JSON 文件路径")
+    visual_audit_parser.set_defaults(func=visual_audit_command)
+
+    validate_parser = subparsers.add_parser("validate-request", help="校验 deck request JSON")
+    validate_parser.add_argument("request", help="deck request JSON 文件路径")
+    validate_parser.set_defaults(func=validate_request_command)
+
+    doctor_parser = subparsers.add_parser("doctor", help="检查 Node、渲染器和 artifact-tool 依赖")
+    doctor_parser.add_argument("--json", action="store_true", help="以 JSON 输出检查结果")
+    doctor_parser.add_argument(
+        "--skip-artifact-tool",
+        action="store_true",
+        help="只检查 Python 包、Node 和渲染器语法",
+    )
+    doctor_parser.set_defaults(func=doctor_command)
+
+    learn_parser = subparsers.add_parser("learn-reference", help="学习参考 PPT：导出预览、提取文字/素材、生成参考风格摘要")
+    learn_parser.add_argument("reference", help="参考 PPTX 文件路径")
+    learn_parser.add_argument("--output-dir", default="outputs/reference_profile", help="参考分析输出目录")
+    learn_parser.add_argument("--no-previews", action="store_true", help="不调用 PowerPoint 导出预览图")
+    learn_parser.set_defaults(func=learn_reference_command)
+
+    library_parser = subparsers.add_parser("learn-template-library", help="批量学习模板目录：扫描 PPTX、提取风格档案、跳过未完成下载")
+    library_parser.add_argument("template_dir", help="模板目录路径")
+    library_parser.add_argument("--output-dir", default="outputs/template_library", help="模板库学习输出目录")
+    library_parser.add_argument("--max-templates", type=int, default=24, help="本次最多学习的模板数量")
+    library_parser.set_defaults(func=learn_template_library_command)
+
+    asset_parser = subparsers.add_parser("build-asset-library", help="从模板学习结果构建去重插图资产库")
+    asset_parser.add_argument("template_manifest", help="template_library_manifest.json 路径")
+    asset_parser.add_argument("--output-dir", default="outputs/asset_library", help="资产库输出目录")
+    asset_parser.add_argument("--min-size", type=int, default=1, help="最小图片字节数")
+    asset_parser.add_argument("--copy", action="store_true", help="复制图片而不是优先硬链接")
+    asset_parser.set_defaults(func=build_asset_library_command)
+
+    asset_search_parser = subparsers.add_parser("search-assets", help="检索本地插图资产库")
+    asset_search_parser.add_argument("asset_manifest", help="asset_manifest.json 路径")
+    asset_search_parser.add_argument("query", help="检索词，例如 国风 封面 插图")
+    asset_search_parser.add_argument("--topn", type=int, default=12, help="返回数量")
+    asset_search_parser.set_defaults(func=search_assets_command)
+
+    web_search_parser = subparsers.add_parser("web-image-search", help="联网搜索适配插图候选并记录来源")
+    web_search_parser.add_argument("query", help="联网图片检索词")
+    web_search_parser.add_argument("--output-dir", default="outputs/web_assets", help="联网候选输出目录")
+    web_search_parser.add_argument("--topn", type=int, default=12, help="候选数量")
+    web_search_parser.add_argument("--download", action="store_true", help="同时下载候选图片")
+    web_search_parser.set_defaults(func=web_image_search_command)
+
+    generate_parser = subparsers.add_parser("generate", help="从请求文件直接生成可编辑 PPTX")
+    generate_parser.add_argument("request", help="deck request JSON 文件路径")
+    generate_parser.add_argument("--skip-previews", action="store_true", help="跳过 PNG 预览导出")
+    generate_parser.set_defaults(func=generate_command)
+
+    export_parser = subparsers.add_parser("export", help="从页面计划导出 PPTX")
+    export_parser.add_argument("plan", help="页面计划 JSON 文件路径")
+    export_parser.add_argument("--output-dir", default="outputs", help="输出目录")
+    export_parser.add_argument("--skip-previews", action="store_true", help="跳过 PNG 预览导出")
+    export_parser.set_defaults(func=export_command)
+
+    return parser
+
+
+def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    parser = build_parser()
+    args = parser.parse_args()
+    try:
+        args.func(args)
+    except (RequestValidationError, FileNotFoundError, json.JSONDecodeError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,121 @@
+---
+name: auto-ppt-workflow
+description: Create or upgrade reusable workflows for generating editable PowerPoint/PPTX decks. Use when the user asks to automatically make PPTs, improve a PPT generation pipeline, migrate a deck workflow, source illustrations/screenshots, enforce layout discipline, or prevent generic template-like slides across many presentation types.
+---
+
+# Auto PPT Workflow
+
+Use this skill with the `presentations:Presentations` skill as the rendering and PowerPoint export foundation. This skill adds the upstream workflow discipline: source reading, asset planning, visual grammar, reusable layout selection, and QA gates that prevent generic or chaotic decks.
+
+## Operating Rule
+
+Treat every PPT request as a workflow problem, not only a deck-building problem. Before rendering, create a deck plan with:
+
+- slide claim
+- proof object
+- layout family
+- visual brief
+- asset source
+- editable units
+- QA checks
+
+Do not generate a PPTX if the plan fails visual discipline checks.
+
+Before planning or rendering, follow `references/ppt-production-memory.md`. It is the persistent production memory for slide structure, template database usage, Image2-to-editable reconstruction, and PPT QA.
+
+## Workflow
+
+1. Classify the deck: defense, report, pitch, product demo, teaching, business review, or custom.
+2. Extract the story from user files and prompts. Convert long text into claims and short support points.
+3. Choose a style profile and layout families. Use at least 5 macro-layouts in a 10-12 page deck.
+4. Build an asset plan. Prefer user screenshots and source images. Use web images only when relevant, attributable, and allowed by the user/environment. Use generated images only for mood drafts or replaceable illustration slots.
+5. Create a visual brief for every slide. Each slide needs a proof object, not just decoration.
+6. Run visual discipline QA before rendering.
+7. Render editable PPT elements with artifact-tool via Presentations.
+8. Render preview PNGs and inspect representative slides before delivery.
+
+## Reference Learning
+
+When the user supplies a reference PPT, learn it before generating:
+
+1. Render the reference to preview images.
+2. Extract slide text, dominant colors, fonts, and embedded media.
+3. Identify the reusable visual grammar: background, title system, content panel, image rhythm, diagram style.
+4. Record what to copy as workflow rules and what to reject as defects.
+5. Generate a `reference_profile.json` and use it in the deck request.
+
+For this workspace, use:
+
+```powershell
+python -m ppt_workflow.cli learn-reference "reference.pptx" --output-dir outputs/reference_profile
+```
+
+Learn the style grammar; do not blindly clone crowded slides.
+
+## Visual Discipline
+
+Follow `references/visual-discipline.md` when a deck uses icons, cultural motifs, decorative symbols, diagrams, or product screenshots.
+
+Hard rules:
+
+- Never use naked text symbols as decoration.
+- Do not scatter motifs across unrelated pages.
+- Do not mix theme symbols into technical or data pages unless they encode meaning.
+- Diagrams must carry structure: nodes, connectors, labels, and reading order.
+- UI pages must include screenshots, wireframes, or color/type systems.
+- A slide with only decorative motifs fails, even if it looks styled.
+
+## Asset Strategy
+
+Follow `references/asset-sourcing.md` for illustrations, screenshots, and web images.
+
+Priority order:
+
+1. user-provided screenshots/images
+2. source-document images
+3. official or attributable web images
+4. editable wireframe placeholders
+5. generated visual drafts converted into editable PPT elements
+
+## Image2 To Editable PPT
+
+When the user asks to use Image2/gpt-image-2 to draw or replicate a desired look, treat the generated image as a visual reference layer, not the deliverable.
+
+Required process:
+
+1. Generate or obtain the Image2 visual direction.
+2. Identify the smallest editable units: background bands, image slots, title text, body text, panels, connector lines, icons/motifs, charts/tables.
+3. Rebuild those units with native PPT elements through the Presentations/artifact-tool path.
+4. Embed only true raster assets that should remain images, such as photos, illustrations, or textures.
+5. Keep all readable text editable unless it is intentionally decorative lettering.
+6. Run visual audit and preview checks after reconstruction.
+
+Reject outputs where each slide is one full-page bitmap.
+
+## Reusable QA
+
+Use `scripts/visual_audit.py` or an equivalent project-local implementation to check:
+
+- pure text slides
+- repeated layouts
+- decorative-only slides
+- theme motif overuse
+- theme motif on unrelated layouts
+- missing structural diagrams
+- missing screenshot/wireframe for UI or product flow pages
+
+If a generated preview still looks chaotic, preview judgment overrides a passing JSON audit.
+
+## Migration Notes
+
+When upgrading an existing PPT workflow, add these layers in order:
+
+1. request schema fields for visual strictness and asset policy
+2. deck planner fields for `visual_brief` and `required_visuals`
+3. visual audit before PPTX generation
+4. renderer rules that separate content, proof objects, and decoration zones
+5. preview review and PowerPoint package validation
+6. reference learning for supplied PPTs: `reference_deck`, `reference_profile`, and a style profile such as `chinese_navy_gold`
+7. template-library learning for folders of PPT templates, skipping incomplete download files and extracting reusable style profiles
+
+Do not solve chaos by adding more illustrations. First remove invalid decoration, then add diagrams and sourced assets.
