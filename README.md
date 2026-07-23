@@ -2,7 +2,7 @@
 
 这个项目的目标不是“套模板填字”，而是生成一份可编辑、可预览、可检查的 PowerPoint。工作流会把用户资料、模板风格、截图和素材需求拆成页面计划，再生成 PPTX 和预览图。
 
-当前版本为 `0.2.0`，包括可安装的 Python CLI、随包发布的 JavaScript 渲染器、请求校验、环境诊断、示例请求、单元测试和 GitHub Actions。
+当前版本为 `0.3.0`，包括可安装的 Python CLI、随包发布的 JavaScript 渲染器、请求校验、环境诊断、示例请求、单元测试、GitHub Actions，以及截图转可编辑 PPT 的三档重构技能包。
 
 ## 安装与快速开始
 
@@ -57,6 +57,39 @@ ppt-workflow generate examples/deck_request.example.json
 ## 当前重点
 
 工作流把“视觉表达”作为生成前的硬性步骤：每一页都必须有明确观点、证据对象、版式和可编辑元素，不能只靠标题和短句。一般报告、产品演示、课程答辩、教学、提案、路演和城市介绍使用不同叙事流；传统文化主题才会启用对应的文化视觉规则，其他主题不会继承八字、五行等旧主题内容。
+
+## 截图转可编辑 PPT
+
+`skills/image-to-editable-ppt-reconstruction` 把 BP、产品架构图、方案页、Image2 整页图和普通截图拆成独立的文本、形状、连线、表格、图表、图标与图片素材。
+
+它提供三种模式：
+
+- `fast`：优先速度，适合结构清楚、重复组件多的批量页面；
+- `hybrid`：默认模式，兼顾可编辑性、速度和视觉还原；
+- `fidelity`：优先视觉接近度，适合复杂信息图和旗舰页面。
+
+每页在生成前先建立 `reconstruction-plan.json`，记录元素边界框、层级、置信度、可编辑性和重构策略。可复用图标先从本地资产清单检索，只有缺失的复杂素材才进入图片生成；首轮预览失败时按元素 ID 局部返工，不必重新生成整页。
+
+```powershell
+$skill = "skills/image-to-editable-ppt-reconstruction"
+
+python "$skill/scripts/validate_reconstruction_plan.py" `
+  "$skill/assets/reconstruction-plan.example.json"
+
+python "$skill/scripts/build_icon_manifest.py" "C:\path\to\icons" `
+  --output "work/icon-manifest.json" `
+  --source "user-owned" `
+  --license "internal-use"
+
+python "$skill/scripts/search_icon_pack.py" `
+  "work/icon-manifest.json" "AI 芯片 控制" --topn 8
+
+python "$skill/scripts/compare_reconstruction.py" `
+  "source.png" "preview.png" `
+  --output "work/reconstruction-qa.json"
+```
+
+图像相似度只用于快速发现偏差，最终仍须全尺寸检查预览图，并重新导入成品 PPTX 检查裁切、溢出、字体替换和层级。
 
 ## 核心原则
 
@@ -183,7 +216,7 @@ ppt-workflow learn-reference "参考文件.pptx" --output-dir outputs/reference_
 
 ## 可迁移 Skill
 
-仓库中的 `skills/` 包含四个可迁移 Codex skill，其中 `auto-ppt-workflow` 负责完整流程编排。
+仓库中的 `skills/` 包含可迁移 Codex skill，其中 `auto-ppt-workflow` 负责完整流程编排，`image-to-editable-ppt-reconstruction` 负责截图与复杂信息图的元素级重构。
 
 这个 skill 会在以后处理自动 PPT、PPT 工作流迁移、素材检索、排版审计、视觉 QA 时触发。它依赖 `presentations:Presentations` 做 PPTX 生成，但会额外约束素材来源、视觉 brief、装饰边界、版式多样性和预览检查。
 

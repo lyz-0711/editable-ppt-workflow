@@ -1,6 +1,6 @@
 ---
 name: auto-ppt-workflow
-description: Create or upgrade reusable workflows for generating editable PowerPoint/PPTX decks. Use when the user asks to automatically make PPTs, improve a PPT generation pipeline, migrate a deck workflow, source illustrations/screenshots, enforce layout discipline, or prevent generic template-like slides across many presentation types.
+description: Create or upgrade reusable workflows for generating editable PowerPoint/PPTX decks. Use when the user asks to automatically make PPTs, improve a PPT generation pipeline, migrate a deck workflow, reconstruct screenshots or Image2 pages, source illustrations/icons, enforce layout discipline, or prevent generic template-like slides.
 ---
 
 # Auto PPT Workflow
@@ -33,6 +33,26 @@ Before planning or rendering, follow `references/ppt-production-memory.md`. It i
 6. Run visual discipline QA before rendering.
 7. Render editable PPT elements with artifact-tool via Presentations.
 8. Render preview PNGs and inspect representative slides before delivery.
+
+## Raster-To-Editable Routing
+
+When a screenshot, Image2 render, BP page, architecture diagram, or infographic is the visual source, use `image-to-editable-ppt-reconstruction`.
+
+Select:
+
+- `fast` for clear grids, repeated components, mostly text/shapes, and batch work;
+- `hybrid` by default;
+- `fidelity` for dense flagship pages or explicit close-match requirements.
+
+Require:
+
+- `reconstruction-plan.json` with element IDs, bounding boxes, z-order, editability, confidence, and reconstruction strategy;
+- a component cache for repeated headers, cards, legends, and icons;
+- icon-manifest search before image generation;
+- a local-repair ledger so failed elements are rebuilt without restarting the slide;
+- source/preview comparison plus full-size inspection.
+
+Never route every icon through image generation. Resolve assets in this order: user/source assets, local icon pack, native/SVG reconstruction, independent source extraction when reuse is allowed, then generated complex art.
 
 ## Reference Learning
 
@@ -73,9 +93,10 @@ Priority order:
 
 1. user-provided screenshots/images
 2. source-document images
-3. official or attributable web images
-4. editable wireframe placeholders
-5. generated visual drafts converted into editable PPT elements
+3. project-local icon and component packs
+4. official or attributable web images
+5. editable wireframe placeholders
+6. generated visual drafts converted into editable PPT elements
 
 ## Image2 To Editable PPT
 
@@ -84,11 +105,12 @@ When the user asks to use Image2/gpt-image-2 to draw or replicate a desired look
 Required process:
 
 1. Generate or obtain the Image2 visual direction.
-2. Identify the smallest editable units: background bands, image slots, title text, body text, panels, connector lines, icons/motifs, charts/tables.
+2. Identify the smallest editable units and record them in `reconstruction-plan.json`: background bands, image slots, title text, body text, panels, connector lines, icons/motifs, charts/tables.
 3. Rebuild those units with native PPT elements through the Presentations/artifact-tool path.
 4. Embed only true raster assets that should remain images, such as photos, illustrations, or textures.
 5. Keep all readable text editable unless it is intentionally decorative lettering.
-6. Run visual audit and preview checks after reconstruction.
+6. Search the local icon manifest and component cache before creating new assets.
+7. Run visual audit, similarity checks, and final-import checks after reconstruction.
 
 Reject outputs where each slide is one full-page bitmap.
 

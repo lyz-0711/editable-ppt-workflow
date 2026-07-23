@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EditablePptReconstructionPlan",
+  "type": "object",
+  "required": ["schema_version", "mode", "source", "target", "elements"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "mode": {"enum": ["fast", "hybrid", "fidelity"]},
+    "source": {"$ref": "#/$defs/canvas"},
+    "target": {"$ref": "#/$defs/canvas"},
+    "elements": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/element"}
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "canvas": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "path": {"type": "string"},
+        "width": {"type": "number", "exclusiveMinimum": 0},
+        "height": {"type": "number", "exclusiveMinimum": 0}
+      },
+      "additionalProperties": true
+    },
+    "bbox": {
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": {"type": "number", "minimum": 0},
+        "y": {"type": "number", "minimum": 0},
+        "width": {"type": "number", "exclusiveMinimum": 0},
+        "height": {"type": "number", "exclusiveMinimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "element": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "bbox",
+        "z_index",
+        "editable",
+        "confidence",
+        "status",
+        "reconstruction"
+      ],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "type": {
+          "enum": ["text", "shape", "connector", "table", "chart", "icon", "image", "group", "background"]
+        },
+        "role": {"type": "string"},
+        "bbox": {"$ref": "#/$defs/bbox"},
+        "z_index": {"type": "integer"},
+        "editable": {"type": "boolean"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "status": {"enum": ["resolved", "review_required", "pending"]},
+        "reconstruction": {
+          "enum": [
+            "native_text",
+            "native_shape",
+            "native_table",
+            "native_chart",
+            "icon_pack",
+            "source_asset",
+            "generated_asset",
+            "group"
+          ]
+        },
+        "content": {"type": "string"},
+        "component_key": {"type": "string"},
+        "asset": {
+          "type": "object",
+          "properties": {
+            "path": {"type": "string"},
+            "source": {"type": "string"},
+            "license": {"type": "string"},
+            "query": {"type": "array", "items": {"type": "string"}}
+          },
+          "additionalProperties": true
+        },
+        "style": {"type": "object"}
+      },
+      "additionalProperties": true
+    }
+  }
+}
