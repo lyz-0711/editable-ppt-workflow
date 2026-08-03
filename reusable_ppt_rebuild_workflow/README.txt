@@ -20,6 +20,7 @@ Image2 图片页复刻为可编辑 PPTX 的复用流程
 5. 表格、边框、虚线框、标题条、底色、卡片、分隔线尽量用 PPT 原生 Shape。
 6. 图标先检索用户素材和本地图标包，再考虑原生形状或 SVG；只有缺失的复杂插画才用 image2 单独生成。
 7. 每页生成后必须导出预览图并导入成品 PPTX 再检查一次。
+8. OfficeCLI 可用时，额外执行 OpenXML 校验、问题扫描、结构统计和联系表渲染。
 
 推荐目录
 --------
@@ -88,6 +89,8 @@ Image2 图片页复刻为可编辑 PPTX 的复用流程
    - 检查导入后是否变形、缺字、裁切。
 
 9. 包结构 QA
+   - 运行 ppt-workflow office-audit <成品.pptx> --render-contact-sheet。
+   - 检查 officecli-audit.json 中 passes=true、issue_count=0。
    - 检查 slide size 是否为 15240000 x 8572500 EMU。
    - 检查 slide 数、media 数、shape 数、picture 数、text run 数。
    - 扫 layout JSON：overflow / clip / outOfBounds 都应为 0。

@@ -22,9 +22,13 @@
    - Inspect every slide at full size.
 
 5. Package
+   - Run OfficeCLI `validate`, `view issues`, and `view stats` when available.
+   - Render an OfficeCLI contact sheet as an independent preview path.
    - Re-import the final PPTX.
    - Check overflow, clipping, out-of-bounds objects, missing media, and font substitution.
    - Open the final file in PowerPoint when available.
+
+OfficeCLI results are complementary: a passing schema and zero reported issues do not prove visual fidelity. Full-size source/preview judgment remains the acceptance gate.
 
 ## Local Repair Ledger
 

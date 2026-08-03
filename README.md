@@ -2,7 +2,7 @@
 
 这个项目的目标不是“套模板填字”，而是生成一份可编辑、可预览、可检查的 PowerPoint。工作流会把用户资料、模板风格、截图和素材需求拆成页面计划，再生成 PPTX 和预览图。
 
-当前版本为 `0.3.0`，包括可安装的 Python CLI、随包发布的 JavaScript 渲染器、请求校验、环境诊断、示例请求、单元测试、GitHub Actions，以及截图转可编辑 PPT 的三档重构技能包。
+当前版本为 `0.4.0`，包括可安装的 Python CLI、随包发布的 JavaScript 渲染器、请求校验、环境诊断、示例请求、单元测试、GitHub Actions、截图转可编辑 PPT 的三档重构技能包，以及可选的 OfficeCLI QA 后端。
 
 ## 安装与快速开始
 
@@ -24,10 +24,20 @@ powershell -ExecutionPolicy Bypass `
 
 如果工具位于其他位置，可增加 `-ArtifactToolSource "工具目录"`。也可以直接把 `artifact_tool.mjs` 的路径设置到环境变量 `PPT_WORKFLOW_ARTIFACT_TOOL`。
 
+可选安装 OfficeCLI，用于生成后的 OpenXML 校验、问题扫描、结构统计和无 Office 联系表渲染：
+
+```powershell
+npm.cmd install -g @officecli/officecli
+officecli.cmd install codex
+```
+
+重新打开终端后可运行 `officecli --version`。如果使用自定义位置，可设置 `PPT_WORKFLOW_OFFICECLI` 指向 `officecli.exe` 或 `officecli.cmd`。
+
 检查运行环境：
 
 ```powershell
 ppt-workflow doctor
+ppt-workflow doctor --require-officecli
 ```
 
 校验示例、生成计划并执行 QA：
@@ -42,7 +52,9 @@ ppt-workflow visual-audit outputs/ai-internship-matcher/plans/deck_plan.json
 生成可编辑 PPTX 和逐页 PNG 预览：
 
 ```powershell
-ppt-workflow generate examples/deck_request.example.json
+ppt-workflow generate examples/deck_request.example.json `
+  --officecli-qa `
+  --officecli-render
 ```
 
 输出位于请求文件指定的 `output_dir` 下：
@@ -51,6 +63,8 @@ ppt-workflow generate examples/deck_request.example.json
 - `plans/visual_audit.json`：视觉纪律检查结果；
 - `decks/deck_plan.pptx`：可编辑 PPTX；
 - `previews/slide-*.png`：逐页预览图。
+- `qa/officecli/officecli-audit.json`：OpenXML 校验、问题列表和结构统计；
+- `qa/officecli/officecli-contact-sheet.png`：OfficeCLI 渲染的整套联系表。
 
 请求文件中的相对路径统一以该 JSON 文件所在目录为基准解析，因此从不同工作目录运行命令也会得到一致结果。
 
@@ -90,6 +104,26 @@ python "$skill/scripts/compare_reconstruction.py" `
 ```
 
 图像相似度只用于快速发现偏差，最终仍须全尺寸检查预览图，并重新导入成品 PPTX 检查裁切、溢出、字体替换和层级。
+
+## OfficeCLI 质量检查
+
+对任意已有 PPTX 执行独立审计：
+
+```powershell
+ppt-workflow office-audit "成品.pptx" `
+  --output-dir "outputs/officecli-qa" `
+  --render-contact-sheet `
+  --render-mode html
+```
+
+审计包括：
+
+- OpenXML Schema 校验；
+- 低对比度、缺失替代文本、损坏引用等问题扫描；
+- 页数、形状、文本框、图片、图表和字体统计；
+- 不依赖 PowerPoint 的整套缩略图联系表。
+
+OfficeCLI 的结构检查与联系表是补充 QA，不能替代全尺寸人工预览；涉及动画、字体替换和最终兼容性时，仍应在 PowerPoint 中打开成品确认。
 
 ## 核心原则
 
@@ -137,7 +171,7 @@ ppt-workflow visual-audit outputs/project/plans/deck_plan.json
 直接生成 PPTX：
 
 ```powershell
-ppt-workflow generate request.json
+ppt-workflow generate request.json --officecli-qa --officecli-render
 ```
 
 学习参考 PPT：

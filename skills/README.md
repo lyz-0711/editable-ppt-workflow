@@ -15,6 +15,7 @@ This folder stores repository copies of the PPT workflow skills used by this pro
 - Use skill 01 before creating or rebuilding any PPT.
 - Use skill 02 only when generated visual references or Image2 assets are needed.
 - Use `image-to-editable-ppt-reconstruction` when a raster image, screenshot, full-slide visual, or template page must be reconstructed as editable PowerPoint.
+- When OfficeCLI is installed, use the repository `office-audit` command after export for OpenXML validation, issue scanning, structural statistics, and an independent contact-sheet preview.
 
 ## Syncing To Codex
 

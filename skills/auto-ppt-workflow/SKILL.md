@@ -1,6 +1,6 @@
 ---
 name: auto-ppt-workflow
-description: Create or upgrade reusable workflows for generating editable PowerPoint/PPTX decks. Use when the user asks to automatically make PPTs, improve a PPT generation pipeline, migrate a deck workflow, reconstruct screenshots or Image2 pages, source illustrations/icons, enforce layout discipline, or prevent generic template-like slides.
+description: Create or upgrade reusable workflows for generating editable PowerPoint/PPTX decks. Use when the user asks to automatically make PPTs, improve a PPT generation pipeline, migrate a deck workflow, reconstruct screenshots or Image2 pages, source illustrations/icons, add OfficeCLI validation, enforce layout discipline, or prevent generic template-like slides.
 ---
 
 # Auto PPT Workflow
@@ -33,6 +33,23 @@ Before planning or rendering, follow `references/ppt-production-memory.md`. It i
 6. Run visual discipline QA before rendering.
 7. Render editable PPT elements with artifact-tool via Presentations.
 8. Render preview PNGs and inspect representative slides before delivery.
+
+## OfficeCLI QA Backend
+
+When OfficeCLI is available, use it after PPTX export as a complementary package and rendering check:
+
+```powershell
+ppt-workflow office-audit deck.pptx --render-contact-sheet
+```
+
+Require these outputs for production delivery when `--officecli-qa` is requested:
+
+- OpenXML validation result;
+- issue count and issue details;
+- slide, shape, text, picture, chart, and font statistics;
+- a contact-sheet PNG when rendering is enabled.
+
+Do not treat a clean OfficeCLI report as visual approval. Inspect the contact sheet and representative slides at full size. Use PowerPoint for final compatibility checks when it is available.
 
 ## Raster-To-Editable Routing
 
@@ -137,7 +154,8 @@ When upgrading an existing PPT workflow, add these layers in order:
 3. visual audit before PPTX generation
 4. renderer rules that separate content, proof objects, and decoration zones
 5. preview review and PowerPoint package validation
-6. reference learning for supplied PPTs: `reference_deck`, `reference_profile`, and a style profile such as `chinese_navy_gold`
-7. template-library learning for folders of PPT templates, skipping incomplete download files and extracting reusable style profiles
+6. optional OfficeCLI OpenXML, issues, stats, and contact-sheet QA
+7. reference learning for supplied PPTs: `reference_deck`, `reference_profile`, and a style profile such as `chinese_navy_gold`
+8. template-library learning for folders of PPT templates, skipping incomplete download files and extracting reusable style profiles
 
 Do not solve chaos by adding more illustrations. First remove invalid decoration, then add diagrams and sourced assets.

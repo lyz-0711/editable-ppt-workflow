@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from ppt_workflow.planner import build_deck_plan
 from ppt_workflow.request_validation import RequestValidationError, resolve_request_paths, validate_request
+from ppt_workflow.officecli_backend import OFFICECLI_ENV, resolve_officecli_executable
 from ppt_workflow.runtime import renderer_resource, resolve_node_executable
 
 
@@ -85,6 +86,13 @@ class RuntimeTests(unittest.TestCase):
         with renderer_resource() as renderer:
             self.assertTrue(renderer.is_file())
             self.assertGreater(renderer.stat().st_size, 1000)
+
+    def test_explicit_officecli_path_wins(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fake_officecli = Path(temp_dir) / "officecli.exe"
+            fake_officecli.write_bytes(b"")
+            with patch.dict(os.environ, {OFFICECLI_ENV: str(fake_officecli)}, clear=False):
+                self.assertEqual(resolve_officecli_executable(), fake_officecli.resolve())
 
 
 class SchemaTests(unittest.TestCase):

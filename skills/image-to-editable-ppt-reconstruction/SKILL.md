@@ -61,8 +61,13 @@ python scripts/search_icon_pack.py icon-manifest.json "AI 芯片 控制" --topn 
 6. Run QA
    - Render every slide to PNG and inspect at full size.
    - Compare source and preview with `scripts/compare_reconstruction.py`.
+   - When OfficeCLI is available, run OpenXML validation, issue scanning, structural statistics, and contact-sheet rendering.
    - Re-import the final PPTX and check overflow, clipping, z-order, font substitution, and openability.
    - Follow [references/qa-and-local-repair.md](references/qa-and-local-repair.md).
+
+```powershell
+ppt-workflow office-audit reconstructed.pptx --render-contact-sheet
+```
 
 7. Repair locally
    - Record failing element IDs and failure codes.
@@ -86,4 +91,4 @@ Deliver the PPTX and state:
 - elements retained as independent bitmaps;
 - native text/shape/table/chart coverage;
 - unresolved or estimated content;
-- preview, import, overflow, and openability results.
+- preview, OfficeCLI, import, overflow, and openability results.
