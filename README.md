@@ -128,7 +128,7 @@ ppt-workflow asset-pipeline examples/smart_asset_request.example.json `
   --no-library-promotion
 ```
 
-仓库还提供手动触发的 GitHub Actions 工作流：从 `OPENAI_API_KEY` Repository Secret 读取密钥，批量生成并上传候选联系表；图标库有变化时只创建草稿 PR，不直接修改 `main`。配置、输出和 QA 边界详见 [文本驱动的 PPT 智能素材流水线](docs/SMART_ASSET_PIPELINE.md)。
+仓库还支持两种真实生成路线：ChatGPT Plus / Codex 会话生成后手动入库（无需 API Key），或由 GitHub Actions 从 `OPENAI_API_KEY` Repository Secret 读取密钥批量生成。Actions 会上传候选联系表；图标库有变化时只创建草稿 PR，不直接修改 `main`。配置、输出和 QA 边界详见 [文本驱动的 PPT 智能素材流水线](docs/SMART_ASSET_PIPELINE.md)。
 
 ## OfficeCLI 质量检查
 

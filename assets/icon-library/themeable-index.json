@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "icon_count": 53,
+  "icon_count": 54,
   "icons": {
     "business-service-bell-icon-ba4ef920": {
       "svg": "themeable/business-service/bell-icon--ba4ef92085.svg",
@@ -61,6 +61,12 @@
       "default_color": "#087F78",
       "recolor_scope": "overall",
       "category": "business-service"
+    },
+    "career-ai-ai-internship-matching-plus-fe44c971": {
+      "svg": "themeable/career-ai/ai-internship-matching-plus--fe44c97120.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "career-ai"
     },
     "education-research-continuous-optimization-icon-ceceb273": {
       "svg": "themeable/education-research/continuous-optimization-icon--ceceb273db.svg",

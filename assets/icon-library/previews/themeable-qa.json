@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "checked_on": "2026-08-04",
-  "active_icon_count": 53,
-  "themeable_svg_count": 53,
-  "native_path_svg_count": 53,
+  "active_icon_count": 54,
+  "themeable_svg_count": 54,
+  "native_path_svg_count": 54,
   "embedded_raster_svg_count": 0,
   "trace_complexity": {
-    "total_points": 18631,
+    "total_points": 19025,
     "largest_svg_kb": 9.6,
     "all_svg_mb": 0.18
   },
@@ -23,7 +23,7 @@
     "persisted_recolored_shapes": 3
   },
   "automated_tests": {
-    "count": 26,
+    "count": 30,
     "result": "pass"
   }
 }

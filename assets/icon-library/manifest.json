@@ -1,8 +1,8 @@
 {
   "schema_version": 3,
   "root": ".",
-  "icon_count": 79,
-  "active_icon_count": 53,
+  "icon_count": 80,
+  "active_icon_count": 54,
   "icons": [
     {
       "id": "business-service-bell-icon-ba4ef920",
@@ -544,6 +544,63 @@
         "removed_noise_pixels": 36,
         "loop_count": 18,
         "point_count": 308,
+        "epsilon": 0.8
+      }
+    },
+    {
+      "id": "career-ai-ai-internship-matching-plus-fe44c971",
+      "name": "ai-internship-matching-plus",
+      "path": "images/career-ai/ai-internship-matching-plus--fe44c97120.png",
+      "format": "png",
+      "domain": "career-ai",
+      "category": "career-ai",
+      "style": "editorial-duotone",
+      "tags": [
+        "ai",
+        "career",
+        "internship",
+        "job",
+        "matching",
+        "monochrome",
+        "plus",
+        "plus-generated",
+        "student",
+        "svg",
+        "themeable"
+      ],
+      "source": "project_archive",
+      "source_refs": [
+        "chatgpt-plus-manual-demo-20260804"
+      ],
+      "original_names": [
+        "ai-internship-matching-plus.png"
+      ],
+      "license": "project-generated",
+      "sha256": "fe44c971202cb6d4131caf2115422813a73f0c36ea4f1e7ba07acd953361179b",
+      "width": 1254,
+      "height": 1254,
+      "transparent": true,
+      "tier": "temporary",
+      "use_count": 1,
+      "last_used": "2026-08-04T05:36:45Z",
+      "imported_at": "2026-08-04T05:33:22Z",
+      "status": "active",
+      "color_mode": "themeable_monochrome_with_fixed_original",
+      "themeable_svg": "themeable/career-ai/ai-internship-matching-plus--fe44c97120.svg",
+      "themeable_sha256": "32f1ae26055ce9e38e674c108545cac7b4381a597bab7f4867cd7e002fc0d8e3",
+      "theme_default_color": "#087F78",
+      "recolor_scope": "overall",
+      "ppt_editability": "graphic_fill_or_convert_to_shape",
+      "trace_method": "native_svg_path_from_raster_contours",
+      "trace_stats": {
+        "original_width": 1254,
+        "original_height": 1254,
+        "trace_width": 256,
+        "trace_height": 256,
+        "foreground_ratio": 0.1066,
+        "removed_noise_pixels": 5,
+        "loop_count": 32,
+        "point_count": 394,
         "epsilon": 0.8
       }
     },
@@ -3847,7 +3904,7 @@
       }
     }
   ],
-  "updated_at": "2026-08-04T04:06:15Z",
+  "updated_at": "2026-08-04T05:36:45Z",
   "themeable_required_for_active_raster": true,
   "themeable_generation": {
     "default_color": "#087F78",
@@ -3856,5 +3913,5 @@
     "method": "native_svg_path_from_raster_contours",
     "embedded_raster_images": false
   },
-  "themeable_icon_count": 53
+  "themeable_icon_count": 54
 }

@@ -63,6 +63,14 @@ python $tool make-themeable $library --color "#087F78"
 python $tool themeable-preview $library --colors "#087F78" "#6D5DFB" "#FF6A00"
 ```
 
+## ChatGPT Plus / Codex 会话素材
+
+支持图片生成的 ChatGPT Plus 或 Codex 会话可以负责“按文本主动画素材”，仓库负责后半段的工程化处理。它与 API 自动批量生成的区别是：不需要 API Key，但需要把会话生成的图片下载后放进 `inbox/`。
+
+本库已经用 `career-ai-ai-internship-matching-plus-fe44c971` 验证过完整链路：会话生成多彩图、色键去背景、哈希去重、`temporary` 入库、真实路径 SVG、三色预览、语义搜索和 PPT 实际取用。搜索“AI 实习 匹配 学生 岗位”时会返回该素材，并默认给出可换色 SVG 路径。
+
+若生成结果使用纯色 `#FF00FF` 背景，可先运行 `reusable_ppt_rebuild_workflow/scripts/prepare-chroma-assets.ps1`。正式入库时只保留透明 PNG；`*-chroma.png`、源图和抠图中间文件不提交到长期库。
+
 ## 在 PowerPoint 中换色
 
 1. 优先插入清单里的 `themeable_svg`，不要插入同名 PNG。

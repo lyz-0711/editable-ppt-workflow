@@ -30,6 +30,37 @@ ppt-workflow asset-pipeline examples/smart_asset_request.example.json `
   --no-library-promotion
 ```
 
+### 方式二：使用 ChatGPT Plus / Codex 会话生成，不配置 API Key
+
+如果当前 ChatGPT 或 Codex 会话支持图片生成，可以直接让会话按素材 brief 生成 PNG，再把下载结果交给本仓库完成透明化、去重、入库、SVG 化和 PPT 调用。这条路线不需要 `OPENAI_API_KEY`，但图片从会话下载到仓库属于一次人工交接，不能由 GitHub Actions 在后台无人值守地调用 Plus 额度。
+
+推荐提示词约束：单一语义对象、统一主题色、无文字、无水印、四周保留安全边距。需要稳定去背景时，可指定纯色 `#FF00FF` 背景，再执行：
+
+```powershell
+# 1. 把会话下载的原图转换为透明 PNG
+powershell -ExecutionPolicy Bypass `
+  -File reusable_ppt_rebuild_workflow/scripts/prepare-chroma-assets.ps1 `
+  -AssetDir assets/icon-library/inbox `
+  -Inputs C:\path\to\downloaded-icon.png `
+  -Names ai-internship-matching
+
+# 2. 只把透明成品入库；脚本会忽略 *-chroma.png 等中间文件
+$tool = "skills/image-to-editable-ppt-reconstruction/scripts/manage_icon_library.py"
+python $tool ingest assets/icon-library/inbox assets/icon-library `
+  --category career-ai `
+  --source-label chatgpt-plus-manual `
+  --license project-generated `
+  --style editorial-duotone `
+  --tier temporary `
+  --tags AI internship matching student job
+
+# 3. 生成可整体换色的真实路径 SVG，并做完整性检查
+python $tool make-themeable assets/icon-library --color "#087F78"
+python $tool validate assets/icon-library
+```
+
+PPT 生成器随后照常搜索 `manifest.json`。若新素材命中，它会优先使用 `themeable_svg`；需要保留原始多彩效果时再使用 PNG。
+
 使用 OpenAI 图片生成：
 
 ```powershell
