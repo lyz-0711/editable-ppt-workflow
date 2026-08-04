@@ -21,6 +21,7 @@ from .runtime import (
     resolve_node_executable,
     run_runtime_checks,
 )
+from .smart_assets import bind_reused_assets, execute_asset_pipeline, route_deck_assets
 from .template_library import learn_template_library
 from .visual_audit import audit_visual_discipline
 from .web_image_search import search_web_images
@@ -78,11 +79,82 @@ def plan_command(args: argparse.Namespace) -> None:
     request_path = Path(args.request).resolve()
     request = resolve_request_paths(validate_request(load_json(request_path)), request_path.parent)
     plan = build_deck_plan(request)
+    if request.get("auto_asset_generation"):
+        asset_plan = route_deck_assets(plan, request)
+        bind_reused_assets(plan, asset_plan)
+        plan["asset_plan"] = asset_plan
     output_dir = Path(request.get("output_dir", "outputs")).resolve()
     plan_path = output_dir / "plans" / args.output
     write_json(plan_path, plan)
     print(f"已生成页面计划: {plan_path}")
     print(f"QA: {'通过' if plan['qa']['passes'] else '需要调整'}")
+
+
+def apply_asset_overrides(request: dict, args: argparse.Namespace) -> dict:
+    overridden = dict(request)
+    mappings = {
+        "provider": "asset_generation_provider",
+        "model": "asset_generation_model",
+        "quality": "asset_generation_quality",
+        "variants": "asset_generation_variants",
+        "max_items": "asset_generation_max_items",
+    }
+    for argument, request_key in mappings.items():
+        value = getattr(args, argument, None)
+        if value is not None:
+            overridden[request_key] = value
+    max_items = overridden.get("asset_generation_max_items", 12)
+    if not 0 <= int(max_items) <= 48:
+        raise RequestValidationError("`asset_generation_max_items` 必须在 0 到 48 之间")
+    return overridden
+
+
+def asset_plan_command(args: argparse.Namespace) -> None:
+    request_path = Path(args.request).resolve()
+    request = resolve_request_paths(validate_request(load_json(request_path)), request_path.parent)
+    request = apply_asset_overrides(request, args)
+    plan = build_deck_plan(request)
+    asset_plan = route_deck_assets(plan, request)
+    bind_reused_assets(plan, asset_plan)
+    output_dir = Path(args.output_dir or request.get("output_dir", "outputs")).resolve()
+    output_path = output_dir / "asset-plan.json"
+    write_json(output_path, asset_plan)
+    write_json(output_dir / "deck-plan-with-reused-assets.json", plan)
+    print(json.dumps({
+        "asset_plan": str(output_path),
+        "reused": sum(
+            route.get("action") == "reuse"
+            for slide in asset_plan["slides"]
+            for route in slide["assets"]
+        ),
+        "generation_requests": len(asset_plan["generation_requests"]),
+    }, ensure_ascii=False, indent=2))
+
+
+def asset_pipeline_command(args: argparse.Namespace) -> None:
+    request_path = Path(args.request).resolve()
+    request = resolve_request_paths(validate_request(load_json(request_path)), request_path.parent)
+    request = apply_asset_overrides(request, args)
+    plan = build_deck_plan(request)
+    output_dir = Path(args.output_dir or request.get("output_dir", "outputs")).resolve()
+    result = execute_asset_pipeline(
+        plan,
+        request,
+        output_dir,
+        provider_name=request.get("asset_generation_provider", "none"),
+        promote_to_library=not args.no_library_promotion,
+    )
+    plan_path = output_dir / "deck-plan-with-smart-assets.json"
+    write_json(plan_path, result["plan"])
+    print(json.dumps({
+        "asset_plan": str(output_dir / "asset-plan.json"),
+        "deck_plan": str(plan_path),
+        "provider": result["generation_report"]["provider"],
+        "approved": result["generation_report"]["approved_count"],
+        "review_required": result["generation_report"]["review_required_count"],
+        "library_imported": result["promotion"]["imported_count"],
+        "bound": result["bindings"]["bound_count"],
+    }, ensure_ascii=False, indent=2))
 
 
 def audit_command(args: argparse.Namespace) -> None:
@@ -170,8 +242,17 @@ def web_image_search_command(args: argparse.Namespace) -> None:
 def generate_command(args: argparse.Namespace) -> None:
     request_path = Path(args.request).resolve()
     request = resolve_request_paths(validate_request(load_json(request_path)), request_path.parent)
+    request = apply_asset_overrides(request, args)
     plan = build_deck_plan(request)
     output_dir = Path(request.get("output_dir", "outputs")).resolve()
+    if request.get("auto_asset_generation"):
+        execute_asset_pipeline(
+            plan,
+            request,
+            output_dir / "smart-assets",
+            provider_name=request.get("asset_generation_provider", "none"),
+            promote_to_library=not args.no_library_promotion,
+        )
     plan_path = output_dir / "plans" / "deck_plan.json"
     write_json(plan_path, plan)
     visual_audit = audit_visual_discipline(plan)
@@ -373,9 +454,28 @@ def build_parser() -> argparse.ArgumentParser:
     web_search_parser.add_argument("--download", action="store_true", help="同时下载候选图片")
     web_search_parser.set_defaults(func=web_image_search_command)
 
+    asset_plan_parser = subparsers.add_parser(
+        "asset-plan",
+        help="从 PPT 文本生成素材路由计划，并优先绑定本地图标",
+    )
+    asset_plan_parser.add_argument("request", help="deck request JSON 文件路径")
+    asset_plan_parser.add_argument("--output-dir", help="素材计划输出目录；默认使用请求中的 output_dir")
+    asset_plan_parser.add_argument("--max-items", type=int, help="本批最多生成的素材数量")
+    asset_plan_parser.set_defaults(func=asset_plan_command)
+
+    asset_pipeline_parser = subparsers.add_parser(
+        "asset-pipeline",
+        help="执行文本路由、本地复用、图片生成、自动 QA、SVG 化和入库",
+    )
+    asset_pipeline_parser.add_argument("request", help="deck request JSON 文件路径")
+    asset_pipeline_parser.add_argument("--output-dir", help="生成候选、QA 报告和绑定计划输出目录")
+    add_asset_generation_arguments(asset_pipeline_parser)
+    asset_pipeline_parser.set_defaults(func=asset_pipeline_command)
+
     generate_parser = subparsers.add_parser("generate", help="从请求文件直接生成可编辑 PPTX")
     generate_parser.add_argument("request", help="deck request JSON 文件路径")
     generate_parser.add_argument("--skip-previews", action="store_true", help="跳过 PNG 预览导出")
+    add_asset_generation_arguments(generate_parser)
     add_officecli_qa_arguments(generate_parser)
     generate_parser.set_defaults(func=generate_command)
 
@@ -405,6 +505,19 @@ def add_officecli_qa_arguments(parser: argparse.ArgumentParser) -> None:
         choices=("auto", "html", "native"),
         default="html",
         help="OfficeCLI 联系表渲染方式",
+    )
+
+
+def add_asset_generation_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--provider", choices=("none", "mock", "openai"), help="覆盖请求中的素材生成提供方")
+    parser.add_argument("--model", help="覆盖图片生成模型；OpenAI 默认 gpt-image-2")
+    parser.add_argument("--quality", choices=("low", "medium", "high"), help="图片生成质量")
+    parser.add_argument("--variants", type=int, choices=(1, 2, 3), help="每个需求生成的候选数量")
+    parser.add_argument("--max-items", type=int, help="本批最多生成的素材数量（0-48）")
+    parser.add_argument(
+        "--no-library-promotion",
+        action="store_true",
+        help="不把通过 QA 的图标写入可换色 SVG 图标库",
     )
 
 

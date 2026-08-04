@@ -44,11 +44,18 @@ python scripts/validate_reconstruction_plan.py reconstruction-plan.json
    - Preserve a source icon as an independent image when rights allow and vector/native reconstruction would reduce fidelity.
    - Use image generation only for missing complex art or icons that cannot be matched, traced, or independently extracted.
    - Never use generated text inside raster assets.
+   - When a manifest entry has `themeable_svg`, use it as `preferred_path` for theme-colored slides; use the original PNG only when its fixed gradient or multicolor treatment is intentional.
+   - Themeable SVG files must contain native paths and must not hide an embedded raster image.
 
 ```powershell
 python scripts/build_icon_manifest.py <icon-folder> --output icon-manifest.json
 python scripts/search_icon_pack.py icon-manifest.json "AI 芯片 控制" --topn 8
+python scripts/manage_icon_library.py make-themeable <library-folder>
 ```
+
+   - 对新 PPT 的文本驱动素材需求，可先用 `ppt-workflow asset-plan request.json` 审核路由；确认后用 `ppt-workflow asset-pipeline request.json --provider openai` 执行“本地复用 → 缺失生成 → 自动 QA → SVG 化 → 临时层入库 → 页面绑定”。
+   - GitHub 批量生成必须从 Actions Secret 读取 API Key，提交独立 `codex/generated-assets-*` 分支并创建草稿 PR；不得直接写入 `main`。
+   - 自动候选 QA 不能替代联系表和最终 PPT 的人工视觉复核。
 
 5. Render with `@oai/artifact-tool`
    - Use native text for all readable content.

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-08-04",
+  "active_icon_count": 53,
+  "themeable_svg_count": 53,
+  "native_path_svg_count": 53,
+  "embedded_raster_svg_count": 0,
+  "trace_complexity": {
+    "total_points": 18631,
+    "largest_svg_kb": 9.6,
+    "all_svg_mb": 0.18
+  },
+  "visual_qa": {
+    "contact_sheet": "themeable-icon-contact-sheet.png",
+    "colors": ["#087F78", "#6D5DFB", "#FF6A00"],
+    "result": "pass"
+  },
+  "powerpoint_smoke_test": {
+    "insert_svg": "pass",
+    "change_graphic_fill": "pass",
+    "save_pptx": "pass",
+    "reopen_pptx": "pass",
+    "persisted_recolored_shapes": 3
+  },
+  "automated_tests": {
+    "count": 26,
+    "result": "pass"
+  }
+}

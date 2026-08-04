@@ -1,0 +1,324 @@
+{
+  "schema_version": 1,
+  "icon_count": 53,
+  "icons": {
+    "business-service-bell-icon-ba4ef920": {
+      "svg": "themeable/business-service/bell-icon--ba4ef92085.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "business-service"
+    },
+    "business-service-business-support-icon-408a8124": {
+      "svg": "themeable/business-service/business-support-icon--408a81249f.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "business-service"
+    },
+    "business-service-handshake-icon-f085fc90": {
+      "svg": "themeable/business-service/handshake-icon--f085fc90d3.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "business-service"
+    },
+    "business-service-megaphone-icon-a99366e4": {
+      "svg": "themeable/business-service/megaphone-icon--a99366e4e4.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "business-service"
+    },
+    "business-service-message-icon-94103f7c": {
+      "svg": "themeable/business-service/message-icon--94103f7c7e.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "business-service"
+    },
+    "business-service-orange-clipboard-icon-0c3b24cc": {
+      "svg": "themeable/business-service/orange-clipboard-icon--0c3b24cc5a.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "business-service"
+    },
+    "business-service-responsibility-badge-icon-8dcafb52": {
+      "svg": "themeable/business-service/responsibility-badge-icon--8dcafb523f.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "business-service"
+    },
+    "business-service-service-officer-icon-c8fce281": {
+      "svg": "themeable/business-service/service-officer-icon--c8fce281ba.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "business-service"
+    },
+    "business-service-target-icon-a4fab486": {
+      "svg": "themeable/business-service/target-icon--a4fab4869c.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "business-service"
+    },
+    "business-service-teal-clipboard-icon-bb96b80e": {
+      "svg": "themeable/business-service/teal-clipboard-icon--bb96b80e5a.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "business-service"
+    },
+    "education-research-continuous-optimization-icon-ceceb273": {
+      "svg": "themeable/education-research/continuous-optimization-icon--ceceb273db.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "education-research"
+    },
+    "education-research-data-security-icon-bd0d937f": {
+      "svg": "themeable/education-research/data-security-icon--bd0d937ff5.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "education-research"
+    },
+    "education-research-infrastructure-icon-cb66a6f6": {
+      "svg": "themeable/education-research/infrastructure-icon--cb66a6f665.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "education-research"
+    },
+    "education-research-research-method-icon-b45a93a0": {
+      "svg": "themeable/education-research/research-method-icon--b45a93a003.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "education-research"
+    },
+    "education-research-research-target-icon-e8bc40d4": {
+      "svg": "themeable/education-research/research-target-icon--e8bc40d4fe.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "education-research"
+    },
+    "education-research-scenario-transform-icon-a495d90e": {
+      "svg": "themeable/education-research/scenario-transform-icon--a495d90e66.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "education-research"
+    },
+    "education-research-training-target-icon-f9c9282d": {
+      "svg": "themeable/education-research/training-target-icon--f9c9282d8b.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "education-research"
+    },
+    "network-infrastructure-download-20a805ec": {
+      "svg": "themeable/network-infrastructure/download--20a805ec53.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "network-infrastructure"
+    },
+    "network-infrastructure-globe-3c389179": {
+      "svg": "themeable/network-infrastructure/globe--3c389179ad.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "network-infrastructure"
+    },
+    "network-infrastructure-link-7789b0c6": {
+      "svg": "themeable/network-infrastructure/link--7789b0c6a8.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "network-infrastructure"
+    },
+    "network-infrastructure-shield-2fa56142": {
+      "svg": "themeable/network-infrastructure/shield--2fa561424f.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "network-infrastructure"
+    },
+    "network-infrastructure-wifi-f0298d45": {
+      "svg": "themeable/network-infrastructure/wifi--f0298d457a.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "network-infrastructure"
+    },
+    "research-survey-00-flask-0d7beeb4": {
+      "svg": "themeable/research-survey/00-flask--0d7beeb43b.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-01-category-grid-6b5aaff4": {
+      "svg": "themeable/research-survey/01-category-grid--6b5aaff4fa.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-02-clock-1ca364a3": {
+      "svg": "themeable/research-survey/02-clock--1ca364a38b.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-03-office-building-8d1708f7": {
+      "svg": "themeable/research-survey/03-office-building--8d1708f78f.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-04-institution-519619b8": {
+      "svg": "themeable/research-survey/04-institution--519619b8a3.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-05-contact-person-f2e0df73": {
+      "svg": "themeable/research-survey/05-contact-person--f2e0df73c8.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-06-service-group-e1cfd4d4": {
+      "svg": "themeable/research-survey/06-service-group--e1cfd4d485.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-07-team-group-670f4dec": {
+      "svg": "themeable/research-survey/07-team-group--670f4decb8.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-08-clipboard-355a9ddf": {
+      "svg": "themeable/research-survey/08-clipboard--355a9ddfe1.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-09-list-32d417ce": {
+      "svg": "themeable/research-survey/09-list--32d417ce5a.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-10-operator-badge-87770b84": {
+      "svg": "themeable/research-survey/10-operator-badge--87770b84e4.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-11-database-6218d88c": {
+      "svg": "themeable/research-survey/11-database--6218d88c62.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-12-star-998717ae": {
+      "svg": "themeable/research-survey/12-star--998717aeeb.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-13-chat-6b98c799": {
+      "svg": "themeable/research-survey/13-chat--6b98c799b5.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-14-researcher-c29179fd": {
+      "svg": "themeable/research-survey/14-researcher--c29179fd78.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-15-calendar-a8b700f6": {
+      "svg": "themeable/research-survey/15-calendar--a8b700f6a8.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-16-pencil-651dcdcf": {
+      "svg": "themeable/research-survey/16-pencil--651dcdcfc0.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-17-report-d2d33fa2": {
+      "svg": "themeable/research-survey/17-report--d2d33fa22e.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-18-shield-lock-7d12063e": {
+      "svg": "themeable/research-survey/18-shield-lock--7d12063ebd.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "research-survey-19-data-cube-aa2945cb": {
+      "svg": "themeable/research-survey/19-data-cube--aa2945cb38.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "research-survey"
+    },
+    "server-infrastructure-bulb-64b894d2": {
+      "svg": "themeable/server-infrastructure/bulb--64b894d2aa.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "server-infrastructure"
+    },
+    "server-infrastructure-chart-8b1cd556": {
+      "svg": "themeable/server-infrastructure/chart--8b1cd556e3.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "server-infrastructure"
+    },
+    "server-infrastructure-clipboard-9859e255": {
+      "svg": "themeable/server-infrastructure/clipboard--9859e255d0.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "server-infrastructure"
+    },
+    "server-infrastructure-database-b6084112": {
+      "svg": "themeable/server-infrastructure/database--b608411268.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "server-infrastructure"
+    },
+    "server-infrastructure-globe-12d2b887": {
+      "svg": "themeable/server-infrastructure/globe--12d2b887af.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "server-infrastructure"
+    },
+    "server-infrastructure-monitor-c254bbda": {
+      "svg": "themeable/server-infrastructure/monitor--c254bbda6c.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "server-infrastructure"
+    },
+    "storage-medical-archive-4654be19": {
+      "svg": "themeable/storage-medical/archive--4654be1930.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "storage-medical"
+    },
+    "storage-medical-clipboard-24b178d2": {
+      "svg": "themeable/storage-medical/clipboard--24b178d2a0.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "storage-medical"
+    },
+    "storage-medical-core-146c97cb": {
+      "svg": "themeable/storage-medical/core--146c97cbf4.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "storage-medical"
+    },
+    "storage-medical-pacs-49dfc77d": {
+      "svg": "themeable/storage-medical/pacs--49dfc77de0.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "storage-medical"
+    },
+    "storage-medical-pathology-0a3b419e": {
+      "svg": "themeable/storage-medical/pathology--0a3b419e4c.svg",
+      "default_color": "#087F78",
+      "recolor_scope": "overall",
+      "category": "storage-medical"
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 这个项目的目标不是“套模板填字”，而是生成一份可编辑、可预览、可检查的 PowerPoint。工作流会把用户资料、模板风格、截图和素材需求拆成页面计划，再生成 PPTX 和预览图。
 
-当前版本为 `0.4.0`，包括可安装的 Python CLI、随包发布的 JavaScript 渲染器、请求校验、环境诊断、示例请求、单元测试、GitHub Actions、截图转可编辑 PPT 的三档重构技能包，以及可选的 OfficeCLI QA 后端。
+当前版本为 `0.5.0`，包括可安装的 Python CLI、随包发布的 JavaScript 渲染器、请求校验、环境诊断、示例请求、单元测试、GitHub Actions、截图转可编辑 PPT 的三档重构技能包、文本驱动的智能素材闭环，以及可选的 OfficeCLI QA 后端。
 
 ## 安装与快速开始
 
@@ -98,12 +98,37 @@ python "$skill/scripts/build_icon_manifest.py" "C:\path\to\icons" `
 python "$skill/scripts/search_icon_pack.py" `
   "work/icon-manifest.json" "AI 芯片 控制" --topn 8
 
+# 项目内的长期图标库：哈希去重、使用计数、自动晋级和可恢复清理
+python "$skill/scripts/manage_icon_library.py" validate "assets/icon-library"
+
+# 为图标建立 PowerPoint 可整体换色的真实路径 SVG 版本
+python "$skill/scripts/manage_icon_library.py" make-themeable "assets/icon-library"
+
 python "$skill/scripts/compare_reconstruction.py" `
   "source.png" "preview.png" `
   --output "work/reconstruction-qa.json"
 ```
 
 图像相似度只用于快速发现偏差，最终仍须全尺寸检查预览图，并重新导入成品 PPTX 检查裁切、溢出、字体替换和层级。
+
+## 文本主动创建并复用素材
+
+`smart-assets` 流水线会读取每页标题、核心观点、要点和版式，先检索项目内的可换色图标库；缺失时才调用图片模型生成候选，并执行透明背景、安全边距、尺寸、重复项和感知哈希 QA。通过的图标会去重、转为真实路径 SVG、以 `temporary` 层级入库，再绑定到卡片和架构页。
+
+```powershell
+# 只做语义路由和本地图标匹配，不调用模型
+ppt-workflow asset-plan examples/smart_asset_request.example.json `
+  --output-dir outputs/asset-plan-review
+
+# 本地 Mock 全链路验证，不污染长期图标库
+ppt-workflow asset-pipeline examples/smart_asset_request.example.json `
+  --provider mock `
+  --max-items 4 `
+  --output-dir outputs/mock-smart-assets `
+  --no-library-promotion
+```
+
+仓库还提供手动触发的 GitHub Actions 工作流：从 `OPENAI_API_KEY` Repository Secret 读取密钥，批量生成并上传候选联系表；图标库有变化时只创建草稿 PR，不直接修改 `main`。配置、输出和 QA 边界详见 [文本驱动的 PPT 智能素材流水线](docs/SMART_ASSET_PIPELINE.md)。
 
 ## OfficeCLI 质量检查
 
@@ -143,6 +168,8 @@ OfficeCLI 的结构检查与联系表是补充 QA，不能替代全尺寸人工�
 生成页面计划：观点、短句、版式、视觉 brief、可编辑单元
   ↓
 素材策略：真实截图、用户插图、联网插图、线框兜底、Image2 草图
+  ↓
+智能素材：文本语义路由、本地图标复用、缺失素材生成、候选 QA、SVG 入库
   ↓
 自动 QA：纯文字页、重复版式、缺失视觉、视觉密度不足
   ↓

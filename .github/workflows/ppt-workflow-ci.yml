@@ -33,4 +33,14 @@ jobs:
       - name: Validate example and renderer syntax
         run: |
           ppt-workflow validate-request examples/deck_request.example.json
+          ppt-workflow validate-request examples/smart_asset_request.example.json
           ppt-workflow doctor --skip-artifact-tool
+
+      - name: Smoke-test smart asset pipeline without external API
+        run: >-
+          ppt-workflow asset-pipeline examples/smart_asset_request.example.json
+          --provider mock
+          --max-items 2
+          --variants 2
+          --output-dir outputs/ci-smart-assets
+          --no-library-promotion

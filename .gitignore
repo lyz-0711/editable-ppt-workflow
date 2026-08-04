@@ -2,7 +2,11 @@ outputs/
 work/
 .venv/
 node_modules/
+build/
 *.egg-info/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+assets/icon-library/quarantine/*
+!assets/icon-library/quarantine/.gitkeep
+assets/icon-library/previews/edge-profile/

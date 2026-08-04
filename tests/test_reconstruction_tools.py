@@ -83,6 +83,36 @@ class IconManifestTests(unittest.TestCase):
         self.assertEqual(results[0]["path"], "industrial/ai-chip-outline.svg")
         self.assertEqual(results[0]["style"], "outline")
 
+    def test_search_skips_quarantined_icons(self) -> None:
+        manifest = {
+            "icons": [
+                {"id": "active-shield", "name": "shield", "tags": ["security"], "status": "active"},
+                {"id": "bad-shield", "name": "shield", "tags": ["security"], "status": "quarantined"},
+            ]
+        }
+        results = icon_search.search_icons(manifest, "security shield", topn=5)
+
+        self.assertEqual([item["id"] for item in results], ["active-shield"])
+
+    def test_search_prefers_themeable_svg(self) -> None:
+        manifest = {
+            "icons": [
+                {
+                    "id": "theme-shield",
+                    "name": "shield",
+                    "path": "images/shield.png",
+                    "format": "png",
+                    "themeable_svg": "themeable/shield.svg",
+                    "tags": ["security"],
+                }
+            ]
+        }
+        result = icon_search.search_icons(manifest, "security", topn=1)[0]
+
+        self.assertEqual(result["preferred_path"], "themeable/shield.svg")
+        self.assertEqual(result["preferred_format"], "svg")
+        self.assertTrue(result["recolorable"])
+
 
 class ReconstructionComparisonTests(unittest.TestCase):
     def test_identical_images_score_one(self) -> None:

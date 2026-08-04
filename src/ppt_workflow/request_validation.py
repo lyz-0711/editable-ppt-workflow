@@ -38,6 +38,7 @@ PATH_FIELDS = {
     "topic_reference_scan",
     "template_library_summary",
     "asset_library_manifest",
+    "icon_library_manifest",
     "screenshots_dir",
     "user_images_dir",
 }
@@ -73,6 +74,25 @@ def validate_request(request: dict[str, Any]) -> dict[str, Any]:
     sources = request.get("sources", [])
     if not isinstance(sources, list) or any(not isinstance(item, str) for item in sources):
         errors.append("`sources` 必须是字符串数组")
+
+    provider = request.get("asset_generation_provider", "none")
+    if provider not in {"none", "mock", "openai"}:
+        errors.append("`asset_generation_provider` 必须是 none、mock 或 openai")
+
+    variants = request.get("asset_generation_variants", 2)
+    if not isinstance(variants, int) or isinstance(variants, bool) or not 1 <= variants <= 3:
+        errors.append("`asset_generation_variants` 必须是 1 到 3 的整数")
+
+    max_items = request.get("asset_generation_max_items", 12)
+    if not isinstance(max_items, int) or isinstance(max_items, bool) or not 0 <= max_items <= 48:
+        errors.append("`asset_generation_max_items` 必须是 0 到 48 的整数")
+
+    colors = request.get("asset_theme_colors")
+    if colors is not None:
+        if not isinstance(colors, list) or not 1 <= len(colors) <= 4:
+            errors.append("`asset_theme_colors` 必须是包含 1 到 4 个颜色的数组")
+        elif any(not isinstance(color, str) or not color.startswith("#") or len(color) != 7 for color in colors):
+            errors.append("`asset_theme_colors` 必须使用 #RRGGBB 格式")
 
     if errors:
         raise RequestValidationError("请求文件校验失败：\n- " + "\n- ".join(errors))

@@ -14,20 +14,41 @@ def search_icons(
     topn: int = 12,
     domain: str | None = None,
     style: str | None = None,
+    tier: str | None = None,
+    prefer_themeable: bool = True,
 ) -> list[dict[str, Any]]:
     terms = tokenize(query)
     results = []
     for icon in manifest.get("icons", []):
+        if str(icon.get("status", "active")).lower() != "active":
+            continue
         if domain and str(icon.get("domain", "")).lower() != domain.lower():
             continue
         if style and str(icon.get("style", "")).lower() != style.lower():
             continue
-        score = score_icon(icon, terms)
+        if tier and str(icon.get("tier", "temporary")).lower() != tier.lower():
+            continue
+        score = score_icon(icon, terms) + reuse_score(icon)
         if score <= 0:
             continue
-        results.append({**icon, "score": score})
+        result = {**icon, "score": score}
+        if prefer_themeable and icon.get("themeable_svg"):
+            result["preferred_path"] = icon["themeable_svg"]
+            result["preferred_format"] = "svg"
+            result["recolorable"] = True
+        else:
+            result["preferred_path"] = icon.get("path")
+            result["preferred_format"] = icon.get("format")
+            result["recolorable"] = False
+        results.append(result)
     results.sort(key=lambda item: (-item["score"], item.get("id", "")))
     return results[:topn]
+
+
+def reuse_score(icon: dict[str, Any]) -> int:
+    tier_bonus = {"temporary": 0, "reusable": 2, "core": 4}
+    tier = str(icon.get("tier", "temporary")).lower()
+    return tier_bonus.get(tier, 0) + min(int(icon.get("use_count", 0)), 5)
 
 
 def score_icon(icon: dict[str, Any], terms: set[str]) -> int:
@@ -64,6 +85,8 @@ def main() -> int:
     parser.add_argument("--topn", type=int, default=12)
     parser.add_argument("--domain")
     parser.add_argument("--style")
+    parser.add_argument("--tier", choices=["temporary", "reusable", "core"])
+    parser.add_argument("--original-color", action="store_true", help="Prefer the fixed-color original instead of a themeable SVG variant.")
     args = parser.parse_args()
 
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
@@ -73,6 +96,8 @@ def main() -> int:
         topn=max(1, args.topn),
         domain=args.domain,
         style=args.style,
+        tier=args.tier,
+        prefer_themeable=not args.original_color,
     )
     print(json.dumps(
         {

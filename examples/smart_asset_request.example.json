@@ -1,0 +1,19 @@
+{
+  "topic": "AI实习匹配系统",
+  "project_name": "AI Internship Matcher",
+  "audience": "产品评审与业务负责人",
+  "deck_type": "product_demo",
+  "style_profile": "business_chinese",
+  "slide_count": 10,
+  "design_direction": "有错落感的现代编辑式排版，圆角几何与高留白",
+  "output_dir": "../outputs/smart-asset-demo",
+  "auto_asset_generation": true,
+  "icon_library_manifest": "../assets/icon-library/manifest.json",
+  "asset_generation_provider": "none",
+  "asset_generation_model": "gpt-image-2",
+  "asset_generation_quality": "medium",
+  "asset_generation_variants": 2,
+  "asset_generation_max_items": 8,
+  "asset_theme_colors": ["#087F78", "#6D5DFB", "#FF6A00"],
+  "asset_style": "soft geometric editorial icon system"
+}

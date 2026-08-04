@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "editable-ppt-workflow"
-version = "0.4.0"
+version = "0.5.0"
 description = "Workflow scaffold for editable PPT generation with template style extension and asset sourcing."
 readme = "README.md"
 requires-python = ">=3.10"
