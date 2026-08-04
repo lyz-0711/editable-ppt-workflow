@@ -1,3 +1,4 @@
-display_name: Auto PPT Workflow
-short_description: Disciplined editable PPT workflow.
-default_prompt: Create an editable PPT workflow output from my sources, with strict layout, asset, visual, and QA gates.
+interface:
+  display_name: "自动 PPT 工作流"
+  short_description: "生成可编辑 PPT，并执行素材、版式、预览和 OfficeCLI QA"
+  default_prompt: "Use $auto-ppt-workflow to create an editable PPT and run OfficeCLI QA when available."

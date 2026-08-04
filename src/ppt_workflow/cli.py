@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .asset_library import build_asset_library, search_assets
 from .ooxml_repair import repair_pptx_content_types
+from .officecli_backend import OfficeCliError, audit_pptx
 from .planner import build_deck_plan
 from .reference_analyzer import analyze_reference_pptx
 from .request_validation import RequestValidationError, resolve_request_paths, validate_request
@@ -20,6 +21,7 @@ from .runtime import (
     resolve_node_executable,
     run_runtime_checks,
 )
+from .smart_assets import bind_reused_assets, execute_asset_pipeline, route_deck_assets
 from .template_library import learn_template_library
 from .visual_audit import audit_visual_discipline
 from .web_image_search import search_web_images
@@ -77,11 +79,82 @@ def plan_command(args: argparse.Namespace) -> None:
     request_path = Path(args.request).resolve()
     request = resolve_request_paths(validate_request(load_json(request_path)), request_path.parent)
     plan = build_deck_plan(request)
+    if request.get("auto_asset_generation"):
+        asset_plan = route_deck_assets(plan, request)
+        bind_reused_assets(plan, asset_plan)
+        plan["asset_plan"] = asset_plan
     output_dir = Path(request.get("output_dir", "outputs")).resolve()
     plan_path = output_dir / "plans" / args.output
     write_json(plan_path, plan)
     print(f"已生成页面计划: {plan_path}")
     print(f"QA: {'通过' if plan['qa']['passes'] else '需要调整'}")
+
+
+def apply_asset_overrides(request: dict, args: argparse.Namespace) -> dict:
+    overridden = dict(request)
+    mappings = {
+        "provider": "asset_generation_provider",
+        "model": "asset_generation_model",
+        "quality": "asset_generation_quality",
+        "variants": "asset_generation_variants",
+        "max_items": "asset_generation_max_items",
+    }
+    for argument, request_key in mappings.items():
+        value = getattr(args, argument, None)
+        if value is not None:
+            overridden[request_key] = value
+    max_items = overridden.get("asset_generation_max_items", 12)
+    if not 0 <= int(max_items) <= 48:
+        raise RequestValidationError("`asset_generation_max_items` 必须在 0 到 48 之间")
+    return overridden
+
+
+def asset_plan_command(args: argparse.Namespace) -> None:
+    request_path = Path(args.request).resolve()
+    request = resolve_request_paths(validate_request(load_json(request_path)), request_path.parent)
+    request = apply_asset_overrides(request, args)
+    plan = build_deck_plan(request)
+    asset_plan = route_deck_assets(plan, request)
+    bind_reused_assets(plan, asset_plan)
+    output_dir = Path(args.output_dir or request.get("output_dir", "outputs")).resolve()
+    output_path = output_dir / "asset-plan.json"
+    write_json(output_path, asset_plan)
+    write_json(output_dir / "deck-plan-with-reused-assets.json", plan)
+    print(json.dumps({
+        "asset_plan": str(output_path),
+        "reused": sum(
+            route.get("action") == "reuse"
+            for slide in asset_plan["slides"]
+            for route in slide["assets"]
+        ),
+        "generation_requests": len(asset_plan["generation_requests"]),
+    }, ensure_ascii=False, indent=2))
+
+
+def asset_pipeline_command(args: argparse.Namespace) -> None:
+    request_path = Path(args.request).resolve()
+    request = resolve_request_paths(validate_request(load_json(request_path)), request_path.parent)
+    request = apply_asset_overrides(request, args)
+    plan = build_deck_plan(request)
+    output_dir = Path(args.output_dir or request.get("output_dir", "outputs")).resolve()
+    result = execute_asset_pipeline(
+        plan,
+        request,
+        output_dir,
+        provider_name=request.get("asset_generation_provider", "none"),
+        promote_to_library=not args.no_library_promotion,
+    )
+    plan_path = output_dir / "deck-plan-with-smart-assets.json"
+    write_json(plan_path, result["plan"])
+    print(json.dumps({
+        "asset_plan": str(output_dir / "asset-plan.json"),
+        "deck_plan": str(plan_path),
+        "provider": result["generation_report"]["provider"],
+        "approved": result["generation_report"]["approved_count"],
+        "review_required": result["generation_report"]["review_required_count"],
+        "library_imported": result["promotion"]["imported_count"],
+        "bound": result["bindings"]["bound_count"],
+    }, ensure_ascii=False, indent=2))
 
 
 def audit_command(args: argparse.Namespace) -> None:
@@ -169,8 +242,17 @@ def web_image_search_command(args: argparse.Namespace) -> None:
 def generate_command(args: argparse.Namespace) -> None:
     request_path = Path(args.request).resolve()
     request = resolve_request_paths(validate_request(load_json(request_path)), request_path.parent)
+    request = apply_asset_overrides(request, args)
     plan = build_deck_plan(request)
     output_dir = Path(request.get("output_dir", "outputs")).resolve()
+    if request.get("auto_asset_generation"):
+        execute_asset_pipeline(
+            plan,
+            request,
+            output_dir / "smart-assets",
+            provider_name=request.get("asset_generation_provider", "none"),
+            promote_to_library=not args.no_library_promotion,
+        )
     plan_path = output_dir / "plans" / "deck_plan.json"
     write_json(plan_path, plan)
     visual_audit = audit_visual_discipline(plan)
@@ -184,6 +266,7 @@ def generate_command(args: argparse.Namespace) -> None:
         raise RuntimeError(f"视觉纪律 QA 未通过，详见: {visual_audit_path}")
     pptx_path = run_plan_renderer(plan_path, output_dir, skip_previews=args.skip_previews)
     print(f"已生成可编辑 PPTX: {pptx_path}")
+    run_officecli_qa_if_requested(args, pptx_path, output_dir)
     if not args.skip_previews:
         print(f"预览图目录: {output_dir / 'previews'}")
 
@@ -193,6 +276,7 @@ def export_command(args: argparse.Namespace) -> None:
     output_dir = Path(args.output_dir).resolve()
     pptx_path = run_plan_renderer(plan_path, output_dir, skip_previews=args.skip_previews)
     print(f"已生成可编辑 PPTX: {pptx_path}")
+    run_officecli_qa_if_requested(args, pptx_path, output_dir)
     if not args.skip_previews:
         print(f"预览图目录: {output_dir / 'previews'}")
 
@@ -214,7 +298,10 @@ def validate_request_command(args: argparse.Namespace) -> None:
 
 
 def doctor_command(args: argparse.Namespace) -> None:
-    checks = run_runtime_checks(skip_artifact_tool=args.skip_artifact_tool)
+    checks = run_runtime_checks(
+        skip_artifact_tool=args.skip_artifact_tool,
+        require_officecli=args.require_officecli,
+    )
     payload = {
         "passes": required_checks_pass(checks),
         "checks": [check.to_dict() for check in checks],
@@ -228,6 +315,49 @@ def doctor_command(args: argparse.Namespace) -> None:
             print(f"[{marker}] {check.name}（{requirement}）：{check.detail}")
     if not payload["passes"]:
         sys.exit(1)
+
+
+def office_audit_command(args: argparse.Namespace) -> None:
+    output_dir = Path(args.output_dir).resolve()
+    result = audit_pptx(
+        Path(args.pptx),
+        output_dir=output_dir,
+        render_contact_sheet=args.render_contact_sheet,
+        render_mode=args.render_mode,
+    )
+    report_path = output_dir / "officecli-audit.json"
+    write_json(report_path, result)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(f"OfficeCLI 审计报告: {report_path}")
+        print(f"OpenXML/问题扫描: {'通过' if result['passes'] else '未通过'}")
+        print(f"问题数量: {result['issue_count']}")
+        if result.get("contact_sheet"):
+            print(f"联系表: {result['contact_sheet']}")
+    if not result["passes"]:
+        sys.exit(1)
+
+
+def run_officecli_qa_if_requested(
+    args: argparse.Namespace,
+    pptx_path: Path,
+    output_dir: Path,
+) -> None:
+    if not (args.officecli_qa or args.officecli_render):
+        return
+    qa_dir = output_dir / "qa" / "officecli"
+    result = audit_pptx(
+        pptx_path,
+        output_dir=qa_dir,
+        render_contact_sheet=args.officecli_render,
+        render_mode=args.officecli_render_mode,
+    )
+    report_path = qa_dir / "officecli-audit.json"
+    write_json(report_path, result)
+    print(f"OfficeCLI QA: {'通过' if result['passes'] else '未通过'} ({report_path})")
+    if not result["passes"]:
+        raise OfficeCliError(f"OfficeCLI QA 未通过，详见: {report_path}")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -261,7 +391,36 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="只检查 Python 包、Node 和渲染器语法",
     )
+    doctor_parser.add_argument(
+        "--require-officecli",
+        action="store_true",
+        help="把 OfficeCLI 作为必需依赖检查",
+    )
     doctor_parser.set_defaults(func=doctor_command)
+
+    office_audit_parser = subparsers.add_parser(
+        "office-audit",
+        help="用 OfficeCLI 校验 PPTX、扫描问题并可选渲染联系表",
+    )
+    office_audit_parser.add_argument("pptx", help="需要审计的 PPTX 文件")
+    office_audit_parser.add_argument(
+        "--output-dir",
+        default="outputs/officecli-qa",
+        help="审计报告和联系表输出目录",
+    )
+    office_audit_parser.add_argument(
+        "--render-contact-sheet",
+        action="store_true",
+        help="渲染整套 PPT 的缩略图联系表",
+    )
+    office_audit_parser.add_argument(
+        "--render-mode",
+        choices=("auto", "html", "native"),
+        default="html",
+        help="OfficeCLI 截图渲染方式",
+    )
+    office_audit_parser.add_argument("--json", action="store_true", help="同时输出完整 JSON")
+    office_audit_parser.set_defaults(func=office_audit_command)
 
     learn_parser = subparsers.add_parser("learn-reference", help="学习参考 PPT：导出预览、提取文字/素材、生成参考风格摘要")
     learn_parser.add_argument("reference", help="参考 PPTX 文件路径")
@@ -295,18 +454,71 @@ def build_parser() -> argparse.ArgumentParser:
     web_search_parser.add_argument("--download", action="store_true", help="同时下载候选图片")
     web_search_parser.set_defaults(func=web_image_search_command)
 
+    asset_plan_parser = subparsers.add_parser(
+        "asset-plan",
+        help="从 PPT 文本生成素材路由计划，并优先绑定本地图标",
+    )
+    asset_plan_parser.add_argument("request", help="deck request JSON 文件路径")
+    asset_plan_parser.add_argument("--output-dir", help="素材计划输出目录；默认使用请求中的 output_dir")
+    asset_plan_parser.add_argument("--max-items", type=int, help="本批最多生成的素材数量")
+    asset_plan_parser.set_defaults(func=asset_plan_command)
+
+    asset_pipeline_parser = subparsers.add_parser(
+        "asset-pipeline",
+        help="执行文本路由、本地复用、图片生成、自动 QA、SVG 化和入库",
+    )
+    asset_pipeline_parser.add_argument("request", help="deck request JSON 文件路径")
+    asset_pipeline_parser.add_argument("--output-dir", help="生成候选、QA 报告和绑定计划输出目录")
+    add_asset_generation_arguments(asset_pipeline_parser)
+    asset_pipeline_parser.set_defaults(func=asset_pipeline_command)
+
     generate_parser = subparsers.add_parser("generate", help="从请求文件直接生成可编辑 PPTX")
     generate_parser.add_argument("request", help="deck request JSON 文件路径")
     generate_parser.add_argument("--skip-previews", action="store_true", help="跳过 PNG 预览导出")
+    add_asset_generation_arguments(generate_parser)
+    add_officecli_qa_arguments(generate_parser)
     generate_parser.set_defaults(func=generate_command)
 
     export_parser = subparsers.add_parser("export", help="从页面计划导出 PPTX")
     export_parser.add_argument("plan", help="页面计划 JSON 文件路径")
     export_parser.add_argument("--output-dir", default="outputs", help="输出目录")
     export_parser.add_argument("--skip-previews", action="store_true", help="跳过 PNG 预览导出")
+    add_officecli_qa_arguments(export_parser)
     export_parser.set_defaults(func=export_command)
 
     return parser
+
+
+def add_officecli_qa_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--officecli-qa",
+        action="store_true",
+        help="生成后使用 OfficeCLI 做 OpenXML 校验、问题扫描和结构统计",
+    )
+    parser.add_argument(
+        "--officecli-render",
+        action="store_true",
+        help="OfficeCLI QA 时额外渲染整套 PPT 联系表",
+    )
+    parser.add_argument(
+        "--officecli-render-mode",
+        choices=("auto", "html", "native"),
+        default="html",
+        help="OfficeCLI 联系表渲染方式",
+    )
+
+
+def add_asset_generation_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--provider", choices=("none", "mock", "openai"), help="覆盖请求中的素材生成提供方")
+    parser.add_argument("--model", help="覆盖图片生成模型；OpenAI 默认 gpt-image-2")
+    parser.add_argument("--quality", choices=("low", "medium", "high"), help="图片生成质量")
+    parser.add_argument("--variants", type=int, choices=(1, 2, 3), help="每个需求生成的候选数量")
+    parser.add_argument("--max-items", type=int, help="本批最多生成的素材数量（0-48）")
+    parser.add_argument(
+        "--no-library-promotion",
+        action="store_true",
+        help="不把通过 QA 的图标写入可换色 SVG 图标库",
+    )
 
 
 def main() -> None:
@@ -316,7 +528,7 @@ def main() -> None:
     args = parser.parse_args()
     try:
         args.func(args)
-    except (RequestValidationError, FileNotFoundError, json.JSONDecodeError) as exc:
+    except (RequestValidationError, FileNotFoundError, json.JSONDecodeError, OfficeCliError) as exc:
         parser.error(str(exc))
 
 

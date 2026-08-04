@@ -1,0 +1,108 @@
+name: Generate PPT smart assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_file:
+        description: Deck request JSON path
+        required: true
+        default: examples/smart_asset_request.example.json
+      model:
+        description: OpenAI image model
+        required: true
+        default: gpt-image-2
+      variants:
+        description: Candidates per asset request (1-3)
+        required: true
+        default: "2"
+      max_items:
+        description: Maximum generated assets in this batch (1-48)
+        required: true
+        default: "24"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      RUN_OUTPUT: outputs/github-smart-assets
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install workflow
+        run: python -m pip install -e ".[qa]"
+
+      - name: Prepare run request
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:OPENAI_API_KEY)) {
+            throw "Repository secret OPENAI_API_KEY is required."
+          }
+          New-Item -ItemType Directory -Force -Path $env:RUN_OUTPUT | Out-Null
+          $request = Get-Content -Raw "${{ inputs.request_file }}" | ConvertFrom-Json
+          $request.icon_library_manifest = (Resolve-Path "assets/icon-library/manifest.json").Path
+          $request.asset_batch_id = "github-run-${{ github.run_id }}"
+          $request.asset_generation_provider = "openai"
+          $request | ConvertTo-Json -Depth 30 | Set-Content -Encoding utf8 "$env:RUN_OUTPUT/request.json"
+
+      - name: Generate, review, vectorize and promote assets
+        run: >-
+          ppt-workflow asset-pipeline "$RUN_OUTPUT/request.json"
+          --provider openai
+          --model "${{ inputs.model }}"
+          --variants "${{ inputs.variants }}"
+          --max-items "${{ inputs.max_items }}"
+          --output-dir "$RUN_OUTPUT/run"
+
+      - name: Validate promoted icon library
+        run: >-
+          python skills/image-to-editable-ppt-reconstruction/scripts/manage_icon_library.py
+          validate assets/icon-library
+
+      - name: Upload generation QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ppt-smart-assets-${{ github.run_id }}
+          path: |
+            outputs/github-smart-assets/run/asset-plan.json
+            outputs/github-smart-assets/run/generation-report.json
+            outputs/github-smart-assets/run/asset-bindings.json
+            outputs/github-smart-assets/run/generation-contact-sheet.png
+            outputs/github-smart-assets/run/deck-plan-with-smart-assets.json
+          retention-days: 14
+
+      - name: Create draft PR for reusable icon-library changes
+        shell: pwsh
+        run: |
+          if (-not (git status --porcelain -- assets/icon-library)) {
+            Write-Host "No icon-library changes; QA artifacts were uploaded only."
+            exit 0
+          }
+          $branch = "codex/generated-assets-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c $branch
+          git add -- assets/icon-library
+          git commit -m "chore: add generated PPT assets"
+          git push --set-upstream origin $branch
+          $body = @"
+          ## Generated asset batch
+
+          - Request: `${{ inputs.request_file }}`
+          - Model: `${{ inputs.model }}`
+          - Run: `${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`
+          - Scope: `assets/icon-library/` only
+
+          Please review the uploaded contact sheet and generated SVG silhouettes before merging.
+          "@
+          gh pr create --draft --base main --head $branch --title "Generated PPT asset batch ${{ github.run_id }}" --body $body

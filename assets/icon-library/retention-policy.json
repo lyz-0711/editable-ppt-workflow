@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "promotion": {
+    "reusable_use_count": 3,
+    "core_use_count": 8
+  },
+  "cleanup": {
+    "temporary_unused_days": 90,
+    "reusable_unused_days": 365,
+    "core_unused_days": null,
+    "action": "move_to_quarantine",
+    "default_mode": "dry_run"
+  }
+}

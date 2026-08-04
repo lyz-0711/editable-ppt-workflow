@@ -8,6 +8,8 @@ from importlib.resources import as_file, files
 from pathlib import Path
 from typing import Iterator
 
+from .officecli_backend import resolve_officecli_executable, officecli_version
+
 
 NODE_ENV = "PPT_WORKFLOW_NODE"
 ARTIFACT_TOOL_ENV = "PPT_WORKFLOW_ARTIFACT_TOOL"
@@ -81,7 +83,10 @@ def find_artifact_tool_hint() -> Path | None:
     return next((candidate.resolve() for candidate in local_candidates if candidate.is_file()), None)
 
 
-def run_runtime_checks(skip_artifact_tool: bool = False) -> list[RuntimeCheck]:
+def run_runtime_checks(
+    skip_artifact_tool: bool = False,
+    require_officecli: bool = False,
+) -> list[RuntimeCheck]:
     checks: list[RuntimeCheck] = []
     node = resolve_node_executable()
     if not node:
@@ -132,6 +137,23 @@ def run_runtime_checks(skip_artifact_tool: bool = False) -> list[RuntimeCheck]:
                     "未找到 @oai/artifact-tool。请在当前项目的 node_modules 中安装/链接它，"
                     f"或把 artifact_tool.mjs 的路径写入 {ARTIFACT_TOOL_ENV}。"
                 ),
+            )
+        )
+
+    officecli = resolve_officecli_executable()
+    if officecli:
+        try:
+            detail = f"{officecli_version(officecli)} ({officecli})"
+            checks.append(RuntimeCheck("officecli", True, detail, required=require_officecli))
+        except (RuntimeError, subprocess.SubprocessError) as exc:
+            checks.append(RuntimeCheck("officecli", False, str(exc), required=require_officecli))
+    else:
+        checks.append(
+            RuntimeCheck(
+                "officecli",
+                False,
+                "未找到 OfficeCLI；可选安装后用于 PPTX 结构审计、问题扫描和无 Office 预览。",
+                required=require_officecli,
             )
         )
     return checks

@@ -1,0 +1,4 @@
+interface:
+  display_name: "图片转可编辑 PPT"
+  short_description: "将截图、BP、架构图和复杂信息图重构为可编辑 PPT 页面"
+  default_prompt: "Use $image-to-editable-ppt-reconstruction to rebuild this screenshot in hybrid mode and run OfficeCLI QA."

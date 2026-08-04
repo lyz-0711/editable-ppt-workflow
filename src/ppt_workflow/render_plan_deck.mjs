@@ -158,10 +158,14 @@ function ellipse(slide, frame, fill, line = undefined) {
 function addImage(slide, imagePath, frame, alt) {
   if (!imagePath || !fsSync.existsSync(imagePath)) return false;
   const extension = path.extname(imagePath).toLowerCase();
-  if (![".png", ".jpg", ".jpeg"].includes(extension)) return false;
-  const mime = extension === ".png" ? "image/png" : "image/jpeg";
+  if (![".png", ".jpg", ".jpeg", ".svg"].includes(extension)) return false;
+  const mime = extension === ".png"
+    ? "image/png"
+    : extension === ".svg"
+      ? "image/svg+xml"
+      : "image/jpeg";
   const dataUrl = `data:${mime};base64,${fsSync.readFileSync(imagePath).toString("base64")}`;
-  const picture = slide.images.add({ dataUrl, fit: "cover", alt });
+  const picture = slide.images.add({ dataUrl, fit: extension === ".svg" ? "contain" : "cover", alt });
   picture.position = frame;
   return true;
 }
@@ -308,6 +312,7 @@ function drawCards(slide, slidePlan) {
   });
   const bullets = (slidePlan.bullets ?? []).slice(0, 6);
   const columns = bullets.length > 3 ? 3 : Math.max(1, bullets.length);
+  const icons = assetPaths(slidePlan).filter((candidate) => path.extname(candidate).toLowerCase() === ".svg");
   bullets.forEach((item, index) => {
     const col = index % columns;
     const row = Math.floor(index / columns);
@@ -318,7 +323,9 @@ function drawCards(slide, slidePlan) {
       fill: index % 2 ? palette.accent2 : palette.line, width: 1.5,
     });
     rect(slide, { left: x, top: y, width: 10, height: 142 }, index % 2 ? palette.accent2 : palette.accent);
-    addText(slide, item, { left: x + 32, top: y + 30, width: width - 64, height: 66 }, {
+    const icon = icons[index % Math.max(1, icons.length)];
+    const hasIcon = Boolean(icon && addImage(slide, icon, { left: x + width - 72, top: y + 18, width: 46, height: 46 }, `卡片图标 ${index + 1}`));
+    addText(slide, item, { left: x + 32, top: y + 30, width: width - (hasIcon ? 112 : 64), height: 66 }, {
       size: 22, weight: "bold",
     });
     addText(slide, `${slidePlan.layout_role ?? "关键内容"} · ${String(index + 1).padStart(2, "0")}`, {
@@ -333,6 +340,7 @@ function drawLayers(slide, slidePlan) {
     size: 28, color: palette.accent, weight: "bold",
   });
   const bullets = (slidePlan.bullets ?? []).slice(0, 4);
+  const icons = assetPaths(slidePlan).filter((candidate) => path.extname(candidate).toLowerCase() === ".svg");
   bullets.forEach((item, index) => {
     const left = 120 + index * 54;
     const top = 240 + index * 82;
@@ -340,7 +348,9 @@ function drawLayers(slide, slidePlan) {
     roundRect(slide, { left, top, width, height: 66 }, index % 2 ? "#E9F5F3" : palette.panel, {
       fill: index % 2 ? palette.accent2 : palette.accent, width: 1.5,
     });
-    addText(slide, item, { left: left + 30, top: top + 17, width: width - 60, height: 32 }, {
+    const icon = icons[index % Math.max(1, icons.length)];
+    const hasIcon = Boolean(icon && addImage(slide, icon, { left: left + 20, top: top + 13, width: 40, height: 40 }, `架构层图标 ${index + 1}`));
+    addText(slide, item, { left: left + (hasIcon ? 76 : 30), top: top + 17, width: width - (hasIcon ? 106 : 60), height: 32 }, {
       size: 22, weight: "bold", align: "center",
     });
   });
@@ -430,12 +440,15 @@ function drawEvidence(slide, slidePlan) {
 }
 
 function assetPath(slidePlan) {
-  const choice = (slidePlan.asset_choices ?? []).find((item) => {
+  return assetPaths(slidePlan)[0] ?? null;
+}
+
+function assetPaths(slidePlan) {
+  const candidates = (slidePlan.asset_choices ?? []).flatMap((item) => {
     const candidate = item.library_path ?? item.path;
-    return candidate && fsSync.existsSync(candidate);
+    return candidate && fsSync.existsSync(candidate) ? [path.resolve(candidate)] : [];
   });
-  const candidate = choice?.library_path ?? choice?.path;
-  return candidate ? path.resolve(candidate) : null;
+  return [...new Set(candidates)];
 }
 
 function slug(value) {

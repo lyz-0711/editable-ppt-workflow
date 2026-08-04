@@ -8,6 +8,9 @@ PPT 复刻交付前 QA 清单
 [ ] slide size 为 15240000 x 8572500 EMU
 [ ] 源图没有作为整页背景插入
 [ ] 最终文件能被 artifact-tool importPptx 重新导入
+[ ] OfficeCLI OpenXML validate 通过
+[ ] OfficeCLI issues 数量为 0
+[ ] OfficeCLI stats 与预期页数、形状数、图片数一致
 
 文本
 ----
@@ -39,13 +42,13 @@ PPT 复刻交付前 QA 清单
 
 生成素材
 --------
-[ ] 表格外图标已用 image2 单独生成
-[ ] 复杂插画已用 image2 单独生成
+[ ] 图标优先复用用户素材或同一风格的本地图标包
+[ ] 缺失的复杂插画才使用 image2 单独生成
 [ ] 透明 PNG 四角 alpha 为 0
 [ ] 无白边
 [ ] 无水印
 [ ] 无伪文字
-[ ] 没有把图标从原图裁剪出来
+[ ] 独立提取的源图标具有明确复用权限和来源记录
 
 视觉复刻
 --------
@@ -60,6 +63,7 @@ PPT 复刻交付前 QA 清单
 --------
 [ ] preview/*.png 已检查
 [ ] qa/final-import/*.png 已检查
+[ ] OfficeCLI 联系表已检查
 [ ] layout JSON 中 overflow 为 0
 [ ] layout JSON 中 clip 为 0
 [ ] layout JSON 中 outOfBounds 为 0

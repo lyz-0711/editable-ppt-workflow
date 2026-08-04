@@ -1,0 +1,36 @@
+{
+  "batch_id": "ai-hardware-2026-08-04-a",
+  "category": "ai-hardware",
+  "count": 36,
+  "generator": "image-model-to-be-configured",
+  "visual_brief": {
+    "style": "clean duotone technical icon",
+    "palette": ["#087F78", "#0D47A1", "#FF6A00"],
+    "background": "transparent",
+    "composition": "one centered object with safe padding",
+    "text": "none",
+    "output": "PNG 1024x1024 with alpha channel"
+  },
+  "concepts": [
+    "AI chip",
+    "robot arm",
+    "industrial camera",
+    "sensor",
+    "edge computer",
+    "PLC controller",
+    "digital twin",
+    "machine vision",
+    "predictive maintenance",
+    "factory network",
+    "quality inspection",
+    "human machine collaboration"
+  ],
+  "variants_per_concept": 3,
+  "review": {
+    "reject_text_or_watermark": true,
+    "reject_edge_clipping": true,
+    "reject_busy_background": true,
+    "reject_duplicate_composition": true,
+    "require_contact_sheet": true
+  }
+}
